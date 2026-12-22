@@ -497,19 +497,70 @@ $('.again').onclick = () => {
 
 const galleryPhotos = $$('.gallery button');
 const galleryView = $('#gallery-view');
-let current = 0;
-function changeSlide(delta) {
-  current = (current + delta + galleryPhotos.length) % galleryPhotos.length;
-  const room = galleryPhotos[current];
-  $('#interior').src = room.querySelector('img').src;
-  $('#room-name').textContent = room.textContent;
-  $('.slide-controls span').textContent = (current + 1) + ' / ' + galleryPhotos.length;
+const stage = $('.gallery-stage');
+const strip = $('.gallery-strip');
+const slides = [];
+const mobileGallery = matchMedia('(max-width:900px), (max-height:560px) and (orientation:landscape), (pointer:coarse)');
+let current = 0, swipe = null, glide = null;
+
+function showSlide(index) {
+  const count = galleryPhotos.length;
+  current = (index + count) % count;
+  // Загружаем кадры при первом открытии. Соседние снимки уже готовы к свайпу.
+  if (!slides.length) {
+    for (const button of galleryPhotos) {
+      const img = new Image();
+      img.alt = '';
+      img.draggable = false;
+      img.src = button.querySelector('img').src;
+      strip.append(img);
+      slides.push(img);
+    }
+  }
+  // Ближайшие соседи всегда на расстоянии ровно одной ширины, в том числе на стыке 5 → 1.
+  const half = Math.floor(count / 2);
+  slides.forEach((img, i) => {
+    const offset = (i - current + count + half) % count - half;
+    img.style.transform = 'translate3d(' + offset * 100 + '%,0,0)';
+    if (i===current) img.id = 'interior';
+    else img.removeAttribute('id');
+  });
+  $('#room-name').textContent = galleryPhotos[current].textContent;
+  $('.slide-controls span').textContent = (current + 1) + ' / ' + count;
+}
+
+const slideX = x => 'translate3d(' + x + 'px,0,0)';
+function interruptGlide() {
+  // Если палец снова коснулся экрана, продолжаем от видимой позиции снимка.
+  const transform = getComputedStyle(strip).transform;
+  const x = transform==='none' ? 0 : new DOMMatrixReadOnly(transform).m41;
+  glide?.cancel();
+  glide = null;
+  return x;
+}
+function changeSlide(delta, offset=interruptGlide()) {
+  swipe = null;
+  const width = stage.getBoundingClientRect().width;
+  const start = Math.max(-2*width,Math.min(2*width,offset + delta * width));
+  if (delta) showSlide(current + delta);
+  strip.style.transform = '';
+  if (!mobileGallery.matches || motionPreference.matches || Math.abs(start)<1) return;
+  glide = strip.animate([{transform:slideX(start)}, {transform:slideX(0)}], {
+    duration:Math.min(340,155 + Math.abs(start)*.48),
+    easing:'cubic-bezier(.2,.75,.25,1)'
+  });
+}
+function resetGalleryMotion() {
+  swipe = null;
+  glide?.cancel();
+  glide = null;
+  strip.style.transform = '';
 }
 galleryPhotos.forEach((btn,index) => {
   btn.setAttribute('aria-haspopup','dialog');
   btn.onclick = () => {
-    current = index;
-    changeSlide(0);
+    resetGalleryMotion();
+    showSlide(index);
     galleryView.showModal();
   };
 });
@@ -518,15 +569,53 @@ galleryView.addEventListener('keydown',e => {
   if (e.key==='ArrowLeft') changeSlide(-1);
   if (e.key==='ArrowRight') changeSlide(1);
 });
-let startTouch;
-galleryView.addEventListener('touchstart',e => {startTouch = e.touches[0]}, {passive:true});
-galleryView.addEventListener('touchend',e => {
-  if (!startTouch) return;
-  const dx = e.changedTouches[0].clientX - startTouch.clientX;
-  const dy = e.changedTouches[0].clientY - startTouch.clientY;
-  if (Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)) changeSlide(dx>0 ? -1 : 1);
-  startTouch = null;
+galleryView.addEventListener('close',resetGalleryMotion);
+new ResizeObserver(()=>{ if (swipe || glide?.playState==='running') resetGalleryMotion() }).observe(stage);
+
+stage.addEventListener('pointerdown',e=>{
+  if (!e.isPrimary || e.button!==0 || !mobileGallery.matches) return;
+  const offset = interruptGlide();
+  const width = stage.getBoundingClientRect().width;
+  swipe = {id:e.pointerId, x:e.clientX, y:e.clientY, width, offset, position:offset,
+    lastX:e.clientX, lastTime:e.timeStamp, velocity:0, moving:false};
+  strip.style.transform = slideX(offset);
+  stage.setPointerCapture(e.pointerId);
 });
+function followFinger(e) {
+  const s = swipe;
+  if (!s || e.pointerId!==s.id) return;
+  const dx=e.clientX-s.x, dy=e.clientY-s.y;
+  if (!s.moving) {
+    if (Math.max(Math.abs(dx),Math.abs(dy))<4) return;
+    if (Math.abs(dy)>Math.abs(dx)) return changeSlide(0,s.offset);
+    s.moving = true;
+  }
+  const elapsed=e.timeStamp-s.lastTime;
+  if (elapsed>0 && e.clientX!==s.lastX) {
+    s.velocity=(e.clientX-s.lastX)/elapsed;
+    s.lastX=e.clientX;
+    s.lastTime=e.timeStamp;
+  }
+  s.position=Math.max(-2*s.width,Math.min(2*s.width,s.offset+dx));
+  strip.style.transform=slideX(s.position);
+}
+stage.addEventListener('pointermove',followFinger);
+stage.addEventListener('pointerup',e=>{
+  followFinger(e);
+  const s=swipe;
+  if (!s || e.pointerId!==s.id) return;
+  // Направление задаёт текущий жест, даже если предыдущий переход ещё шёл.
+  const dx=e.clientX-s.x;
+  const far = Math.abs(dx)>=Math.min(s.width*.23,100);
+  const quick = Math.abs(dx)>18 && e.timeStamp-s.lastTime<90 && Math.abs(s.velocity)>.52;
+  const flip = s.moving && (quick ? s.velocity*dx>0 : far);
+  changeSlide(flip ? -Math.sign(dx) : 0,s.position);
+});
+function cancelSwipe(e) {
+  if (swipe?.id===e.pointerId) changeSlide(0,swipe.position);
+}
+stage.addEventListener('pointercancel',cancelSwipe);
+stage.addEventListener('lostpointercapture',cancelSwipe);
 
 const staff = [
   {
