@@ -148,7 +148,7 @@ h1{font-size:clamp(48px,4.26vw,76px);line-height:1.08;letter-spacing:-.035em;whi
 .hero :focus-visible{outline-color:#fff4d7}
 .results h2{font-size:clamp(39px,3.75vw,64px);line-height:1.12;letter-spacing:-.035em}
 .ranking{max-width:485px;margin-block:28px;list-style:none;counter-reset:rank;display:grid;gap:10px}
-.ranking li{display:flex;align-items:center;gap:24px;padding:9px 22px;border:1px solid #fff7e247;background:#fff9ed17;backdrop-filter:blur(12px);border-radius:18px;counter-increment:rank}
+.ranking li{display:flex;align-items:center;gap:24px;padding:9px 22px;border:1px solid #fff7e247;background:#fff9ed17;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:18px;counter-increment:rank}
 .ranking li:before{content:counter(rank);font:400 26px/1 var(--title);width:21px;color:var(--coffee)}
 .ranking .toy{width:50px}
 .ranking .you{background:var(--cream);color:var(--ink)}
@@ -383,12 +383,9 @@ dialog .pill{width:100%;margin-top:12px}
  .progress{font-size:12px}
  .reset{width:36px;height:36px}
  .tip{font-size:12px;text-align:center;width:100%;margin-top:8px}
- .completed .panel{min-height:0;padding-bottom:44px}
  .completed .branches{display:none}
- .completed .hero:before{background:#121610ac}
  .hero.completed{min-height:100vh;min-height:100dvh}
  .hero.completed:before{background:linear-gradient(90deg,#0b170ee6,#12200e72)}
- .results{padding-top:4svh;padding-bottom:3svh}
  .results h2{font-size:clamp(31px,8.6vw,50px)}
  .result-actions{flex-direction:column}
  .result-actions .pill{width:100%}
@@ -534,7 +531,6 @@ dialog .pill{width:100%;margin-top:12px}
 @font-face{font-family:"Great Vibes";src:url('assets/fonts/greatvibes.woff') format('woff');font-weight:400;font-display:swap}
 .ink{letter-spacing:0;text-shadow:none;line-height:0;font-size:0;margin:0;filter:drop-shadow(0 2px 6px #0a120a80)}
 .script-row{width:100%;height:auto;display:block;overflow:visible}
-.ink .script-row text{font:400 74px "Great Vibes",cursive;letter-spacing:0}
 .ink .nib{opacity:0;filter:drop-shadow(0 0 5px #ffc344) drop-shadow(0 0 11px #ffa521)}
 .results #verdict.ink{font-size:0}
 .ink .script-row + .script-row{margin-top:.7%}
@@ -590,4 +586,35 @@ dialog .pill{width:100%;margin-top:12px}
  .hero:after{height:100%;background:linear-gradient(#0d100c96,#0c100b00 26%);transition:background-color .75s}
  .preparing .hero:after,.hero.opening:after{background-color:#07100a88}
 
+}
+
+/* Результат всегда в центре видимой части экрана. */
+@media(max-width:740px),(max-height:560px) and (orientation:landscape){
+ .hero.completed .panel{
+   display:grid;grid-template-columns:minmax(0,1fr);place-items:center;
+   padding-block:clamp(48px,8svh,70px);min-height:100vh;min-height:100dvh;width:100%;max-width:none
+ }
+ .completed .results{width:min(100%,485px);padding:0}
+ .results #verdict.ink{margin-inline:auto;max-width:min(100%,420px)}
+ #verdict .script-row>g{transform:translateX(var(--line-offset,0px))}
+ .results .intro{text-align:center}
+ .results .ranking{margin-inline:auto}
+ .hero.completed .branches{display:none}
+}
+@media(max-width:740px) and (max-height:650px){
+ .completed .ranking{margin-block:16px;gap:7px}
+ .completed .ranking li{padding-block:5px}
+ .completed .ranking .toy{width:clamp(35px,8svh,45px)}
+ .completed .result-actions{margin-top:14px;gap:7px}
+ .results #verdict.ink{max-width:min(100%,55svh)}
+}
+@media(min-width:550px) and (max-height:560px) and (orientation:landscape){
+ .hero.completed{display:block}
+ .hero.completed .panel{padding-block:12px}
+ .hero.completed:before{background:#0f100886}
+ .results #verdict.ink{max-width:min(100%,69svh)}
+ .completed .ranking{margin-block:8px;gap:5px}
+ .completed .ranking li{padding-block:3px}
+ .completed .ranking .toy{width:clamp(29px,9svh,48px)}
+ .completed .result-actions{margin-top:9px}
 }
