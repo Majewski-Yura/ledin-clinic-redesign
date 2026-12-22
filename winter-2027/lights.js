@@ -55,9 +55,7 @@ function mountTreeLights(game, options, spots, getDrag) {
       tex.width = tex.height = 96;
       const g = tex.getContext('2d');
       g.imageSmoothingQuality = 'high';
-      g.filter = 'blur(1.25px)';
       g.drawImage(atlas, i%3*unit,Math.floor(i/3)*unit,unit,unit,0,0,96,96);
-      g.filter = 'none';
       g.globalCompositeOperation='source-atop';
       const glassTint = g.createLinearGradient(0,0,24,96);
       glassTint.addColorStop(0,'rgba(255,147,78,.36)');
@@ -65,11 +63,18 @@ function mountTreeLights(game, options, spots, getDrag) {
       glassTint.addColorStop(1,'rgba(104,3,0,.46)');
       g.fillStyle = glassTint;
       g.fillRect(0,0,96,96);
-      textures.set(button.dataset.key,tex);
+      // Тонкий тёплый контур отделяет тёмные игрушки от красного стекла.
+      const lit = document.createElement('canvas');
+      lit.width = lit.height = 112;
+      const rim = lit.getContext('2d');
+      rim.shadowColor = '#ffc886';
+      rim.shadowBlur = 5;
+      rim.drawImage(tex,8,8);
+      textures.set(button.dataset.key,{tex,lit});
     });
     requestDraw();
   };
-  atlas.src = getComputedStyle(options[0].querySelector('.toy')).backgroundImage.slice(5,-2);
+  atlas.src = document.getElementById('toy-atlas').href;
 
   function stamp(texture,x,y,r,alpha,h=r) {
     ctx.globalAlpha = Math.min(1,alpha);
@@ -86,11 +91,13 @@ function mountTreeLights(game, options, spots, getDrag) {
 
   // Учитываем object-fit: cover и положение кадра в каждой ориентации.
   let width,height,scale,ox,oy,ratio,portrait,bokehScale,bokehTop;
+  let compact,centerX,centerY;
   function layout() {
     const rect = canvas.getBoundingClientRect();
     const img = photo.getBoundingClientRect();
     const css = getComputedStyle(photo);
-    const [ax,ay] = css.objectPosition.split(' ').map(v=>parseFloat(v)/100);
+    const [ax,ay] = css.objectPosition.split(' ').map(v=>
+      v==='center' ? .5 : v==='top'||v==='left' ? 0 : v==='bottom'||v==='right' ? 1 : parseFloat(v)/100);
     width = rect.width;
     height = rect.height;
     ratio = Math.min(devicePixelRatio,2,Math.sqrt(2200000/(width*height)));
@@ -100,6 +107,9 @@ function mountTreeLights(game, options, spots, getDrag) {
     ox = img.left-rect.left+(img.width-scale*1672)*ax;
     oy = img.top-rect.top+(img.height-scale*941)*ay;
     portrait = img.top-rect.top>1;
+    compact = portrait || height<=560;
+    centerX = (width*.44-ox)/scale;
+    centerY = (height*.51-oy)/scale;
     if(portrait) {
       const backdrop=getComputedStyle(game);
       bokehScale=ratio*width*parseFloat(backdrop.backgroundSize)/100/1672;
@@ -145,25 +155,31 @@ function mountTreeLights(game, options, spots, getDrag) {
     ctx.beginPath();
     ctx.arc(0,0,r*.985,0,2*Math.PI);
     ctx.clip();
+    // На телефоне виден узкий фрагмент ёлки. Смещаем оптическую ось к центру
+    // этого фрагмента, чтобы все три места отражались на разных участках стекла.
+    const eyeX=compact ? x*.12+centerX*.88 : x;
+    const eyeY=compact ? y*.12+centerY*.88 : y;
     for (const toy of toys) {
-      const dx=toy.x-x, dy=toy.y-y, z=toy.moving ? 224 : 145;
+      const dx=toy.x-eyeX, dy=toy.y-eyeY;
+      const z=compact ? Math.min(width*.23,height*.125)/scale : toy.moving ? 224 : 145;
       const distance=Math.hypot(dx,dy,z);
       const normal=Math.sqrt(2*distance*(distance+z));
       const u=dx/normal, v=dy/normal;
       const perspective=z/distance;
-      const extent=r*(.13+.26*perspective);
+      const extent=compact ? r*(.34+.12*perspective) : r*(.13+.26*perspective);
       const angle=Math.atan2(dy,dx);
       ctx.save();
       ctx.translate(r*u,r*v);
       // К краю шара отражение становится уже и теряет яркость.
       ctx.rotate(angle);
-      ctx.scale(.48+.52*perspective,1);
+      ctx.scale(compact ? .80+.20*perspective : .48+.52*perspective,1);
       ctx.rotate(-angle);
       ctx.scale(-1,1);
       ctx.rotate(-toy.tilt);
-      const intensity=(toy.moving ? .78 : .54)*(.32+.68*perspective);
+      const intensity=compact ? (toy.moving ? .98 : .84)*(.84+.16*perspective)
+                              : (toy.moving ? .78 : .54)*(.32+.68*perspective);
       stamp(halo,0,0,extent*1.45,intensity*.22);
-      stamp(toy.image,0,0,extent,intensity);
+      stamp(compact ? toy.image.lit : toy.image.tex,0,0,extent,intensity);
       ctx.restore();
     }
     for (let i=0; i<bulbs.length; i++) {
@@ -246,10 +262,16 @@ function mountTreeLights(game, options, spots, getDrag) {
   }).observe(game);
   const change=new MutationObserver(requestDraw);
   for (const spot of spots) change.observe(spot,{attributes:true,attributeFilter:['data-key']});
-  game.addEventListener('pointermove',()=>{if (reduce.matches && getDrag()?.ghost) requestDraw()});
+  window.addEventListener('pointermove',()=>{if (reduce.matches && getDrag()?.ghost) requestDraw()},{passive:true});
   game.addEventListener('lostpointercapture',requestDraw);
   window.addEventListener('resize',layout);
   reduce.addEventListener('change',requestDraw);
   document.addEventListener('visibilitychange',requestDraw);
+  window.addEventListener('pageshow',e=>{
+    if (!e.persisted) return;
+    cancelAnimationFrame(frame);
+    frame=0;
+    layout();
+  });
   layout();
 }

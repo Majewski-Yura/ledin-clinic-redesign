@@ -424,7 +424,7 @@ function startWhenReady(){
   if(noIntro) return start();
   const fontReady=Promise.all(['16px Montserrat','32px "Tenor Sans"'].map(name=>document.fonts.load(name,'Ледин Клиника')));
   const toys=new Image();
-  toys.src=getComputedStyle($('.option .toy')).backgroundImage.slice(5,-2);
+  toys.src=$('#toy-atlas').href;
   const ready=Promise.allSettled([fontReady,$('.backdrop').decode(),toys.decode(),$('.game-logo img').decode()]);
   const minimum=Math.max(0,1600-(performance.now()-Number(loader.dataset.start)));
   let skip;
@@ -502,6 +502,7 @@ const strip = $('.gallery-strip');
 const slides = [];
 const mobileGallery = matchMedia('(max-width:900px), (max-height:560px) and (orientation:landscape), (pointer:coarse)');
 let current = 0, swipe = null, glide = null;
+let pullY = 0, pullFrame = 0, dismissing = false;
 
 function showSlide(index) {
   const count = galleryPhotos.length;
@@ -538,8 +539,11 @@ function interruptGlide() {
   glide = null;
   return x;
 }
-function changeSlide(delta, offset=interruptGlide()) {
-  swipe = null;
+function changeSlide(delta, offset) {
+  if (offset===undefined) {
+    if (swipe || dismissing) return;
+    offset=interruptGlide();
+  }
   const width = stage.getBoundingClientRect().width;
   const start = Math.max(-2*width,Math.min(2*width,offset + delta * width));
   if (delta) showSlide(current + delta);
@@ -550,8 +554,31 @@ function changeSlide(delta, offset=interruptGlide()) {
     easing:'cubic-bezier(.2,.75,.25,1)'
   });
 }
+// Сдвигаем окно целиком, чтобы подпись и кнопки оставались рядом с фотографией.
+function moveGallery(y) {
+  pullY = Math.max(0,y);
+  galleryView.style.translate = pullY ? '0 '+pullY+'px' : '';
+  galleryView.style.setProperty('--veil', String(Math.max(0,1-pullY/(innerHeight*.6))));
+}
+function settleGallery(close) {
+  cancelAnimationFrame(pullFrame);
+  dismissing = close;
+  const from = pullY, to = close ? (innerHeight + galleryView.offsetHeight)/2 + 32 : 0;
+  const start = performance.now();
+  function frame(now) {
+    const t = motionPreference.matches ? 1 : Math.max(0,Math.min(1,(now-start)/250));
+    const progress = close ? t*(.6+.4*t) : 1-(1-t)**3;
+    moveGallery(from + (to-from)*progress);
+    if (t<1) pullFrame = requestAnimationFrame(frame);
+    else if (close && galleryView.open) galleryView.close();
+  }
+  frame(start);
+}
 function resetGalleryMotion() {
   swipe = null;
+  cancelAnimationFrame(pullFrame);
+  dismissing = false;
+  moveGallery(0);
   glide?.cancel();
   glide = null;
   strip.style.transform = '';
@@ -570,14 +597,16 @@ galleryView.addEventListener('keydown',e => {
   if (e.key==='ArrowRight') changeSlide(1);
 });
 galleryView.addEventListener('close',resetGalleryMotion);
-new ResizeObserver(()=>{ if (swipe || glide?.playState==='running') resetGalleryMotion() }).observe(stage);
+new ResizeObserver(()=>{
+  if (!dismissing && (swipe || pullY || glide?.playState==='running')) resetGalleryMotion();
+}).observe(stage);
 
 stage.addEventListener('pointerdown',e=>{
-  if (!e.isPrimary || e.button!==0 || !mobileGallery.matches) return;
+  if (!e.isPrimary || e.button!==0 || !mobileGallery.matches || dismissing) return;
   const offset = interruptGlide();
-  const width = stage.getBoundingClientRect().width;
-  swipe = {id:e.pointerId, x:e.clientX, y:e.clientY, width, offset, position:offset,
-    lastX:e.clientX, lastTime:e.timeStamp, velocity:0, moving:false};
+  const {width,height} = stage.getBoundingClientRect();
+  swipe = {id:e.pointerId, x:e.clientX, y:e.clientY, width, height, offset, position:offset,
+    last:0, lastTime:e.timeStamp, velocity:0, axis:null};
   strip.style.transform = slideX(offset);
   stage.setPointerCapture(e.pointerId);
 });
@@ -585,34 +614,60 @@ function followFinger(e) {
   const s = swipe;
   if (!s || e.pointerId!==s.id) return;
   const dx=e.clientX-s.x, dy=e.clientY-s.y;
-  if (!s.moving) {
-    if (Math.max(Math.abs(dx),Math.abs(dy))<4) return;
-    if (Math.abs(dy)>Math.abs(dx)) return changeSlide(0,s.offset);
-    s.moving = true;
+  if (!s.axis) {
+    if (Math.max(Math.abs(dx),Math.abs(dy))<6) return;
+    s.axis=Math.abs(dy)>Math.abs(dx) ? 'y' : 'x';
+    if (s.axis==='y') {
+      // Если перехватили ещё листающийся кадр, доводим его до центра.
+      changeSlide(0,s.offset);
+      if (dy<0 && !pullY) {
+        swipe=null;
+        return;
+      }
+      cancelAnimationFrame(pullFrame);
+      s.fromY=pullY;
+    }
   }
+  const distance=s.axis==='y' ? dy : dx;
   const elapsed=e.timeStamp-s.lastTime;
-  if (elapsed>0 && e.clientX!==s.lastX) {
-    s.velocity=(e.clientX-s.lastX)/elapsed;
-    s.lastX=e.clientX;
+  if (elapsed>0 && distance!==s.last) {
+    s.velocity=(distance-s.last)/elapsed;
+    s.last=distance;
     s.lastTime=e.timeStamp;
   }
+  if (s.axis==='y') return moveGallery(s.fromY+dy);
   s.position=Math.max(-2*s.width,Math.min(2*s.width,s.offset+dx));
   strip.style.transform=slideX(s.position);
 }
 stage.addEventListener('pointermove',followFinger);
+// Браузер может принять быстрый взмах за инерционную прокрутку и поглотить
+// следующий тап по миниатюре. Масштабирование двумя пальцами оставляем браузеру.
+stage.addEventListener('touchmove',e=>{
+  if (swipe && e.touches.length===1 && e.cancelable) e.preventDefault();
+},{passive:false});
 stage.addEventListener('pointerup',e=>{
   followFinger(e);
   const s=swipe;
   if (!s || e.pointerId!==s.id) return;
+  swipe=null;
+  if (s.axis==='y') {
+    const flick=e.timeStamp-s.lastTime<90 && Math.abs(s.velocity)>.55;
+    const far=pullY>=Math.min(115,Math.max(60,s.height*.26));
+    return settleGallery(flick ? s.velocity>0 && pullY>30 : far);
+  }
   // Направление задаёт текущий жест, даже если предыдущий переход ещё шёл.
   const dx=e.clientX-s.x;
   const far = Math.abs(dx)>=Math.min(s.width*.23,100);
   const quick = Math.abs(dx)>18 && e.timeStamp-s.lastTime<90 && Math.abs(s.velocity)>.52;
-  const flip = s.moving && (quick ? s.velocity*dx>0 : far);
+  const flip = s.axis==='x' && (quick ? s.velocity*dx>0 : far);
   changeSlide(flip ? -Math.sign(dx) : 0,s.position);
 });
 function cancelSwipe(e) {
-  if (swipe?.id===e.pointerId) changeSlide(0,swipe.position);
+  const s=swipe;
+  if (s?.id!==e.pointerId) return;
+  swipe=null;
+  if (s.axis==='y') settleGallery(false);
+  else changeSlide(0,s.position);
 }
 stage.addEventListener('pointercancel',cancelSwipe);
 stage.addEventListener('lostpointercapture',cancelSwipe);
@@ -743,52 +798,98 @@ $('#mail').addEventListener('close', () => {
 
 mountTreeLights(game, options, spots, () => drag);
 
-// Плавный вход в следующий раздел без перехвата прокрутки и без скрытия контента при отключённом JS.
+// Наблюдаем за неподвижными контейнерами. Движение внутри них не меняет
+// положение соседних блоков или границы, при пересечении которых они появляются.
 function revealSections(){
   if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
-  // Кнопки галереи остаются в своей сетке. У каждой фотографии меняется
-  // только прозрачность при первом появлении. Повторный въезд не нужен.
-  const photos=new IntersectionObserver(entries=>{
-    for (const {target,isIntersecting} of entries) {
-      if (!isIntersecting) {
-        target.classList.add('photo-wait');
-        continue;
+  const playing = new Map();
+  const seen = new WeakSet();
+  const blocks = $$('.about-copy > div, .gallery button, .principles li, .section-head, .people .doctor, .guide-content > *, .ask > *, .location > *, footer .wrap');
+  for (const line of $$('.principles svg > *')) line.setAttribute('pathLength','1');
+
+  function reveal(block, direction, delay) {
+    const group = new Set();
+    playing.set(block,group);
+    function play(el, frames, duration, wait=0) {
+      const anim = el.animate(frames, {
+        duration, delay:delay+wait, easing:'cubic-bezier(.22,.7,.25,1)', fill:'backwards'
+      });
+      group.add(anim);
+      anim.onfinish=anim.oncancel=()=>{
+        group.delete(anim);
+        if (!group.size) playing.delete(block);
+      };
+    }
+    function lift(el, wait) {
+      const heading = el.matches('h2,h3');
+      const start = {opacity:0, translate:'0 '+direction*(heading?24:14)+'px'};
+      const end = {opacity:1, translate:'0 0'};
+      if (heading) {
+        start.clipPath = direction>0 ? 'inset(-10% -5% 94%)' : 'inset(94% -5% -10%)';
+        end.clipPath = 'inset(-10% -5% -10%)';
       }
-      target.classList.remove('photo-wait');
-      photos.unobserve(target);
+      play(el,[start,end],heading?730:565,wait);
     }
-  },{rootMargin:'24px 0px'});
-  for (const button of galleryPhotos) photos.observe(button);
-  const blocks=$$('.about-copy > div, .principles li, .section-head, .people .doctor, .guide-content > *, .ask > *, .location > *, footer .wrap');
-  const playing=new Map();
-  const seen=new WeakSet();
-  const observer=new IntersectionObserver(entries=>{
-    const rows=new Map();
+    // Изображение раскрывается внутри рамки. Масштаб и выравнивание портретов
+    // в стилях при этом сохраняются, подписи немного отстают от снимка.
+    if (block.matches('.gallery button,.facade,.scene,.doctor')) {
+      const img = block.querySelector('img');
+      const start = {opacity:.12, scale:1.065};
+      const end = {opacity:1, scale:1};
+      if (!block.matches('.doctor')) {
+        start.clipPath = 'inset(0 0 68% 0 round 14px)';
+        end.clipPath = 'inset(0 0 0 0 round 0px)';
+      }
+      play(img,[start,end],900);
+      if (block.matches('.scene')) {
+        play(block.querySelector('.message'),[
+          {opacity:0, clipPath:'inset(-15% 100% -15% -15%)'},
+          {opacity:1, clipPath:'inset(-15% -15% -15% -15%)'}
+        ],950,300);
+      } else {
+        [...block.children].filter(el=>!el.contains(img)).forEach((el,i)=>lift(el,185+i*55));
+      }
+    } else if (block.matches('.principles li')) {
+      block.querySelectorAll('svg > *').forEach((line,i)=>{
+        play(line,[
+          {strokeDasharray:'1 1',strokeDashoffset:1,opacity:0},
+          {strokeDasharray:'1 1',strokeDashoffset:0,opacity:1}
+        ],800,i*115);
+      });
+      lift(block.querySelector('h3'),160);
+    } else {
+      [...block.children].forEach((el,i)=>lift(el,Math.min(i*105,315)));
+    }
+  }
+
+  const observer = new IntersectionObserver(entries=>{
+    const rows = new Map();
     for (const {target, isIntersecting, boundingClientRect:box} of entries) {
-      const first=!seen.has(target);
+      const first = !seen.has(target);
       seen.add(target);
-      if(first || !isIntersecting || motionPreference.matches || playing.has(target) || target.matches(':focus-within')) continue;
-      const fromBottom=box.top+box.height/2>innerHeight/2;
-      const row=Math.round((fromBottom?box.top:box.bottom)/12);
-      const index=rows.get(row)||0;
+      if (!isIntersecting) continue;
+      // При возврате из просмотра и при прокрутке назад фотографии уже открыты.
+      if (target.matches('.gallery button,.doctor,.scene,.facade')) observer.unobserve(target);
+      if (first || motionPreference.matches || playing.has(target) || target.matches(':focus-within')) continue;
+      const fromBottom = box.top + box.height/2 > innerHeight/2;
+      const row = Math.round((fromBottom?box.top:box.bottom)/12);
+      const index = rows.get(row)||0;
       rows.set(row,index+1);
-      const photo=target.matches('.scene,.facade,.doctor');
-      const dy=(fromBottom?1:-1)*(photo?38:26);
-      const anim=target.animate([
-        {opacity:.08,transform:'translateY('+dy+'px) scale('+(photo ? .975 : 1)+')'},
-        {opacity:1,transform:'none'}
-      ],{duration:photo?740:620,delay:Math.min(index,3)*80,easing:'cubic-bezier(.2,.72,.22,1)',fill:'backwards'});
-      playing.set(target,anim);
-      anim.onfinish=anim.oncancel=()=>playing.delete(target);
+      reveal(target,fromBottom?1:-1,Math.min(index,3)*80);
     }
-  },{rootMargin:'48px 0px'});
-  for(const target of blocks)observer.observe(target);
-  // При переходе к полю ввода или ссылке фокус виден сразу.
+  },{rootMargin:'12px 0px'});
+  blocks.forEach(el=>observer.observe(el));
+
+  // Клавиатурный фокус и ввод не должны ждать окончания анимации.
   document.addEventListener('focusin',e=>{
-    for(const [el,anim] of playing)if(el.contains(e.target))anim.cancel();
+    for (const [el,group] of playing) if (el.contains(e.target)) {
+      for (const anim of group) anim.cancel();
+    }
   });
   motionPreference.addEventListener?.('change',()=>{
-    if (motionPreference.matches) for (const anim of playing.values())anim.cancel();
+    if (motionPreference.matches) for (const group of playing.values()) {
+      for (const anim of group) anim.cancel();
+    }
   });
 }
 revealSections();
