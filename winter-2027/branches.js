@@ -2,12 +2,14 @@
 
 // Одна единица модели равна 1/100 диаметра круга. Основание побега закреплено.
 function makeBranch(button,index,reduced) {
-  const canvas=document.createElement('canvas');
-  canvas.className='sprig';
-  canvas.setAttribute('aria-hidden','true');
-  canvas.width=600;
-  canvas.height=500;
-  const ctx=canvas.getContext('2d');
+  function svg(name,attrs,parent){
+    const el=document.createElementNS('http://www.w3.org/2000/svg',name);
+    for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
+    if(parent)parent.append(el);
+    return el;
+  }
+  const element=svg('svg',{viewBox:'-150 -130 300 250',class:'sprig','aria-hidden':'true',focusable:'false'});
+  const stem=svg('path',{fill:'none',stroke:'#382309','stroke-width':3},element);
   let seed=702+index*163;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   const model=[
@@ -24,61 +26,55 @@ function makeBranch(button,index,reduced) {
       tips:[[115,-.16,47,16],[113,.36,40,13],[86,.06,56,17],[75,.47,36,16],
         [68,.12,53,17],[46,.24,62,14],[52,-.1,43,12],[27,.2,39,12]]}
   ][index];
-  // Короткие боковые побеги. Отдельные хвоинки отрисовываются один раз.
+  // Группируем хвоинки по цвету. При изгибе меняются только углы и
+  // положение побегов, без пересчёта текстур и масштабирования растра.
+  const pt=(x,y)=>x.toFixed(2)+' '+y.toFixed(2);
   function shoot(length,width) {
-    const tile=document.createElement('canvas');
-    tile.width=208;
-    tile.height=128;
-    const g=tile.getContext('2d');
-    g.scale(2,2);
-    g.translate(4,32);
-    g.strokeStyle='#4a3416';
-    g.lineWidth=2;
-    g.beginPath();
-    g.moveTo(0,0);
-    g.quadraticCurveTo(length*.6,3,length,-1);
-    g.stroke();
+    const tip=svg('g',{},element);
+    svg('path',{d:'M0 0Q'+pt(length*.6,3)+' '+pt(length,-1),stroke:'#4a3416','stroke-width':2},tip);
     const greens=index===1 ? ['#080f08','#15230d','#202d16','#314321','#485632','#63703a','#8a884f'] : ['#0f1606','#222509','#2c3514','#393c13','#515322','#64642c','#797e48','#aaa25a'];
     for(let layer=0;layer<3;layer++){
+      const needles=['','',''];
       for(let j=0;j<58;j++) {
         const u=j/58, x=u*length, y=Math.sin(3*u)*2-layer+random()*2;
         const h=(.4+.6*random())*width;
         const dx=h*(.53+.9*u+.37*random());
         const dy=(random()<.5?-1:1)*h*(.34+random()*.8)*(1-.5*u)-u*3;
-        g.beginPath();
-        g.moveTo(x,y);
-        g.quadraticCurveTo(x+dx*.64,y+dy*.3+1,x+dx,y+dy);
-        g.quadraticCurveTo(x+dx*.6,y+dy*.34+2.9,x,y+1.1);
-        g.fillStyle=greens[Math.floor(random()*3)+layer*2];
-        g.fill();
-        g.lineWidth=.36;
-        g.strokeStyle=layer===2?'#e1c8786e':'#050b0677';
-        g.stroke();
+        const c=Math.floor(random()*3);
+        needles[c]+='M'+pt(x,y)+'Q'+pt(x+dx*.64,y+dy*.3+1)+' '+pt(x+dx,y+dy)+
+          'Q'+pt(x+dx*.6,y+dy*.34+2.9)+' '+pt(x,y+1.1)+'Z';
       }
+      needles.forEach((d,i)=>svg('path',{d,fill:greens[i+layer*2],
+        stroke:layer===2?'#e1c8786e':'#050b0677','stroke-width':.36},tip));
     }
+    const frost=['','','','',''];
     for(let k=0;k<model.snow;k++) {
       const u=random();
       const x=length*(.28+u*.68), y=-3-2.4*Math.cos(u*4)+random()*3;
-      g.fillStyle=['#a89f87','#c2b399','#d9ceb2','#eee5d4','#fff9ed'][Math.floor(random()*5)];
-      g.beginPath();
-      g.ellipse(x,y-random()*2,.5+random()*2.6,.35+random()*1.8,-.15,0,7);
-      g.fill();
+      const c=Math.floor(random()*5);
+      const cy=y-random()*2,rx=.5+random()*2.6,ry=.35+random()*1.8;
+      frost[c]+='M'+pt(x-rx,cy)+'q'+pt(rx,-2*ry)+' '+pt(2*rx,0)+'q'+pt(-rx,2*ry)+' '+pt(-2*rx,0)+'Z';
     }
-    return tile;
+    const whites=['#a89f87','#c2b399','#d9ceb2','#eee5d4','#fff9ed'];
+    frost.forEach((d,i)=>svg('path',{d,fill:whites[i]},tip));
+    return tip;
   }
-  const tips=model.tips
-    .map(([x,angle,l,w])=>({x,angle:angle+random()*.09-.045,tex:shoot(l,w)}));
-
-  function berries(){
-    const bx=53, by=shape(bx)-5;
-    for(const [dx,dy,r] of [[1,-6,5.8],[9,-3,5.2],[-3,2,6.3],[6,4,5]]) {
-      const x=bx+dx, y=by+dy;
-      const red=ctx.createRadialGradient(x-r*.34,y-r*.55,0,x,y,r);
-      red.addColorStop(0,'#ffe5b9');red.addColorStop(.22,'#ef4c37');
-      red.addColorStop(.53,'#9f0c0d');red.addColorStop(.94,'#420506');red.addColorStop(1,'#772b1b');
-      ctx.fillStyle=red;
-      ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
-      ctx.fillStyle='#ffeaca';ctx.beginPath();ctx.ellipse(x-r*.4,y-r*.55,1.4,.66,-.66,0,7);ctx.fill();
+  const tips=model.tips.map(([x,angle,l,w])=>{
+    angle+=random()*.09-.045;
+    const node=shoot(l,w);
+    if(x>80) node.setAttribute('opacity',Math.max(.22,(130-x)/50));
+    return {x,angle,node};
+  });
+  let berries;
+  if(index===0){
+    const red=svg('radialGradient',{id:'berry-red',fx:'.33',fy:'.225'},svg('defs',{},element));
+    for(const [offset,color] of [[0,'#ffe5b9'],[.22,'#ef4c37'],[.53,'#9f0c0d'],[.94,'#420506'],[1,'#772b1b']]){
+      svg('stop',{offset,'stop-color':color},red);
+    }
+    berries=svg('g',{},element);
+    for(const [cx,cy,r] of [[1,-6,5.8],[9,-3,5.2],[-3,2,6.3],[6,4,5]]){
+      svg('circle',{cx,cy,r,fill:'url(#berry-red)'},berries);
+      svg('ellipse',{cx:cx-r*.4,cy:cy-r*.55,rx:1.4,ry:.66,fill:'#ffeaca'},berries);
     }
   }
   const weight={work:12,family:14,friends:11,money:13,home:14,me:10};
@@ -87,47 +83,34 @@ function makeBranch(button,index,reduced) {
     const u=Math.max(0,1-x/122);
     return -68+model.curve(x)+bend*u*u*(3-u)/2;
   }
+  let lastBend;
   function paint(){
-    ctx.setTransform(2,0,0,2,300,260);
-    ctx.clearRect(-150,-130,300,250);
-    ctx.save();
-    ctx.lineWidth=3;
-    ctx.strokeStyle='#382309';
-    ctx.beginPath();
-    for(let x=0;x<=130;x+=5)ctx.lineTo(x,shape(x));
-    ctx.stroke();
-    for (const tip of tips) {
-      const slope=Math.atan((shape(tip.x-5)-shape(tip.x+5))/10);
-      ctx.save();
-      ctx.translate(tip.x,shape(tip.x));
-      ctx.scale(-1,1);
-      ctx.rotate(tip.angle+slope);
-      ctx.drawImage(tip.tex,-2,-32,104,64);
-      ctx.restore();
+    if(lastBend!==bend){
+      lastBend=bend;
+      let d='M0 '+shape(0);
+      for(let x=5;x<=110;x+=5)d+='L'+pt(x,shape(x));
+      stem.setAttribute('d',d);
+      for(const {x,angle,node} of tips){
+        const slope=Math.atan((shape(x-5)-shape(x+5))/10);
+        node.setAttribute('transform','translate('+pt(x,shape(x))+') scale(-1 1) rotate('+((angle+slope)*180/Math.PI)+')');
+      }
+      if(berries)berries.setAttribute('transform','translate(53 '+(shape(53)-5)+')');
+      button.style.setProperty('--bend',bend.toFixed(3)+'%');
     }
-    if(index===0)berries();
-    // Корень ветки теряется в хвое позади неё.
-    ctx.globalCompositeOperation='destination-in';
-    const fade=ctx.createLinearGradient(60,0,122,0);
-    fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000');
-    ctx.fillStyle=fade;ctx.fillRect(-150,-130,300,250);
-    ctx.restore();
-    for (const flake of snow) {
-      ctx.globalAlpha=Math.min(.97,(flake.life-flake.age)*2.2,flake.age*24);
-      ctx.fillStyle=flake.color;
-      ctx.beginPath();
-      ctx.arc(flake.x,flake.y,flake.r,0,Math.PI*2);
-      ctx.fill();
+    for (const f of snow){
+      f.node.setAttribute('cx',f.x);
+      f.node.setAttribute('cy',f.y);
+      f.node.setAttribute('opacity',Math.min(.97,(f.life-f.age)*2.2,f.age*24));
     }
-    ctx.globalAlpha=1;
-    button.style.setProperty('--bend',bend.toFixed(3)+'%');
   }
   function dust(count) {
     for (let i=0;i<count;i++){
       const x=random()*77-23;
-      snow.push({x,y:shape(x)-random()*6,
+      const f={x,y:shape(x)-random()*6,
         vx:random()*88-42,vy:-random()*55,r:.48+random()**2*1.85,
-        color:random()<.6?'#fffef7':'#fceac8',age:0,life:.7+random()*.75,gravity:135+random()*130});
+        color:random()<.6?'#fffef7':'#fceac8',age:0,life:.7+random()*.75,gravity:135+random()*130};
+      f.node=svg('circle',{r:f.r,fill:f.color,opacity:0},element);
+      snow.push(f);
     }
   }
   function step(now) {
@@ -145,7 +128,11 @@ function makeBranch(button,index,reduced) {
       f.x+=(f.vx+9*Math.sin(f.age*6+f.r))*dt;
       f.y+=f.vy*dt;
     }
-    snow=snow.filter(f=>f.age<f.life && f.y<116);
+    snow=snow.filter(f=>{
+      if(f.age<f.life && f.y<116)return true;
+      f.node.remove();
+      return false;
+    });
     const settled=Math.abs(target-bend)<.025 && Math.abs(velocity)<.2;
     if (settled){bend=target;velocity=0}
     paint();
@@ -165,6 +152,7 @@ function makeBranch(button,index,reduced) {
     target=(weight[key]||0)*model.flex;
     if(reduced.matches) {
       cancelAnimationFrame(frame);
+      snow.forEach(f=>f.node.remove());
       frame=0;bend=target;velocity=0;snow=[];
       paint();return;
     }
@@ -174,5 +162,5 @@ function makeBranch(button,index,reduced) {
   }
 
   paint();
-  return {canvas,load};
+  return {element,load};
 }

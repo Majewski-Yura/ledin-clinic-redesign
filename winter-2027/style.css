@@ -80,7 +80,7 @@ nav>a:after{content:'';display:block;position:absolute;bottom:0;width:100%;heigh
 .project:before{content:"";position:absolute;inset:-18%;background:radial-gradient(closest-side,#1116098a 15%,#0b100da6 64%,transparent)}
 .project svg{position:relative;width:100%;height:100%;fill:#ffdf99;stroke:none;filter:drop-shadow(0 1px 3px #0b0804)}
 .project-orbit{transform-origin:center;animation:orbit 25s linear infinite}
-.project text{fill:#fff7e2;font:600 11.5px var(--sans);text-transform:uppercase;letter-spacing:1px}
+.project text{fill:#fff7e2;font:600 11.5px var(--sans);letter-spacing:0}
 .project-star{filter:drop-shadow(0 0 6px #ffb742a3)}
 h1{font-size:clamp(48px,4.26vw,76px);line-height:1.08;letter-spacing:-.035em;white-space:nowrap;margin-left:-.04em;text-shadow:0 2px 10px #080c0844}
 .hero em{color:#ede5d8}
@@ -354,14 +354,17 @@ dialog .pill{width:100%;margin-top:12px}
  .spot[data-place="3"]{top:78%}
 }
 @media(max-width:740px){
- .hero{--slot:clamp(72px,min(21vw,11.5svh),101px);min-height:0;padding:0;display:block}
+ .hero{--slot:clamp(60px,min(21vw,11.5svh),101px);min-height:0;padding:0;display:block}
  .hero .wrap{width:auto;margin:0}
  .hero{background-position:left top;background-size:230% auto}
  .backdrop{top:16%;height:84%;object-position:60% center;mask-image:linear-gradient(170deg,transparent 1%,#000 25%);-webkit-mask-image:linear-gradient(170deg,transparent 1%,#000 25%)}
  .hero:before{background:linear-gradient(180deg,#10140e77 0%,#0c110fb4 19%,#0d141168 34%,transparent 49%,transparent 63%,#0e160eaa 78%,#0a130ef7 100%)}
- .panel{display:flex;flex-direction:column;padding:clamp(104px,24.5vw + 22px,122px) var(--pad) 32px;width:100%;min-width:0;min-height:clamp(625px,100svh,960px);scroll-margin:0}
- .project{top:8px;width:clamp(82px,24.5vw,100px)}
- .project text{font-size:12.2px}
+ .panel{display:flex;flex-direction:column;padding:clamp(63px,9svh,90px) var(--pad) max(32px,env(safe-area-inset-bottom));width:100%;min-width:0;min-height:100vh;min-height:100dvh;scroll-margin:0}
+ .project{top:8px;width:clamp(41px,12.25vw,50px)}
+ .project text{font-size:12px}
+ .game-logo{width:62px}
+ .choices{text-align:center}
+ #question{margin-inline:auto}
  .eyebrow:before{width:30px}
  h1{font-size:clamp(32px,9.35vw,50px)}
  .intro{font-size:clamp(13px,3.45vw,16px);line-height:1.45;margin:12px 0 0}
@@ -383,7 +386,7 @@ dialog .pill{width:100%;margin-top:12px}
  .completed .panel{min-height:0;padding-bottom:44px}
  .completed .branches{display:none}
  .completed .hero:before{background:#121610ac}
- .hero.completed{min-height:100svh}
+ .hero.completed{min-height:100vh;min-height:100dvh}
  .hero.completed:before{background:linear-gradient(90deg,#0b170ee6,#12200e72)}
  .results{padding-top:4svh;padding-bottom:3svh}
  .results h2{font-size:clamp(31px,8.6vw,50px)}
@@ -443,9 +446,9 @@ dialog .pill{width:100%;margin-top:12px}
 @media(max-width:740px) and (max-height:680px){
  :root{--head:64px}
  .masthead,header.scrolled .masthead{padding-block:9px}
- .game-logo{top:11px}
- .panel{padding-top:91px;min-height:max(557px,100svh);padding-bottom:23px}
- .project{top:4px;width:78px}
+ .game-logo{top:14px}
+ .panel{padding-top:53px;padding-bottom:max(23px,env(safe-area-inset-bottom))}
+ .project{top:5px;width:39px}
  h1{font-size:31px}
  .intro{margin-top:8px}
  .branches{min-height:186px}
@@ -459,15 +462,18 @@ dialog .pill{width:100%;margin-top:12px}
 @media(min-width:550px) and (max-height:560px) and (orientation:landscape){
  :root{--head:56px;--pad:3vw;scroll-padding-top:56px}
  .topbar,.header-contact,nav{display:none}
- .project{top:5px;right:2vw;width:clamp(68px,21svh,94px)}
+ .project{top:5px;right:2vw;width:clamp(34px,10.5svh,47px)}
  .logo{width:107px}
+ .game-logo{width:54px}
  .game-logo{top:9px;left:var(--pad)}
  .masthead,header.scrolled .masthead{padding-block:7px}
  .menu{display:grid;place-items:center;width:41px;height:41px;margin-left:auto}
- .hero,.hero.completed{--slot:clamp(54px,17svh,91px);padding:0;min-height:100svh;display:grid;align-items:center}
+ .hero,.hero.completed{--slot:clamp(54px,17svh,91px);padding:0;min-height:100vh;min-height:100dvh;display:grid;align-items:center}
  .hero .wrap{width:auto;margin:0 var(--pad)}
  .hero:before,.hero.completed:before{background:linear-gradient(90deg,#0d130fc4,#141a11ad 40%,transparent 72%)}
  .backdrop{mask-image:none;-webkit-mask-image:none;top:0;height:100%;object-position:50% 18%}
+ .choices{text-align:center}
+ #question{margin-inline:auto}
  .hero .panel{display:block;width:min(49vw,460px);min-width:0;min-height:0;padding:calc(var(--head) + 9px) 0 21px}
  h1,.results h2{font-size:clamp(22px,min(4.1vw,7.4svh),36px)}
  .intro{font-size:clamp(11px,1.59vw,15px);margin:5px 0 9px;line-height:1.25}
@@ -521,7 +527,7 @@ dialog .pill{width:100%;margin-top:12px}
 .spot{overflow:visible;overflow-anchor:none}
 .spot .toy{position:relative;top:var(--bend,0%);pointer-events:auto}
 .spot:not([data-key=""]) .number{bottom:calc(9% - var(--bend,0%))}
-.sprig{position:absolute;filter:brightness(.87) blur(.32px);pointer-events:none;width:300%;height:250%;left:-100%;top:-80%;max-width:none;z-index:-1}
+.sprig{position:absolute;stroke:none;pointer-events:none;width:300%;height:250%;left:-100%;top:-80%;max-width:none;z-index:-1}
 .spot:not([data-key=""])::after{bottom:calc(94% - var(--bend,0%));height:23%;background:linear-gradient(#6c4a27,#ffe0a3 65%,#ad793b)}
 .spot.lifting:after{opacity:.18}
 

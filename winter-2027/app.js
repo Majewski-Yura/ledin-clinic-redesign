@@ -5,6 +5,7 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const campaign = window.campaign || {};
 const header = $('header');
 const game = $('#game');
+writeOrbit($('.project-orbit'),72,56);
 const track = $('.marquee-track');
 for (const item of [...track.children]) {
   const repeat = item.cloneNode(true);
@@ -81,7 +82,7 @@ function renderGame(hint='') {
     const mark = document.createElement('span');
     mark.className = 'number';
     mark.textContent = number;
-    spot.replaceChildren(branches[index].canvas,mark);
+    spot.replaceChildren(branches[index].element,mark);
     branches[index].load(key,key?130:0);
     if (key) spot.append(ornament(key));
   });

@@ -14,61 +14,65 @@
   </script>
   <style>
     .preparing #game .wrap{visibility:hidden;opacity:0}
-    html.preparing{background:#101b12}
+    html.preparing{background:#38220e}
     #winter-loader{
       position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
-      color:#ffe8bd;isolation:isolate;
-      background:radial-gradient(ellipse at 50% 43%,#38432a 0%,#1c291b 36%,#0b1610 76%);
-      transition:opacity .48s ease
+      color:#fff3d5;isolation:isolate;background:#38220e;transition:opacity .48s ease
     }
     #winter-loader:before{
-      content:"";position:absolute;inset:-3%;z-index:-1;
-      background:
-        radial-gradient(circle 4vw at 14% 6%,#fed78c4d 60%,transparent 90%),
-        radial-gradient(circle 2.6vw at 17% 11%,#ffcf7961 50%,transparent 95%),
-        radial-gradient(circle 6vw at 4% 18%,#e1963624 50%,transparent 95%),
-        radial-gradient(circle 2vw at 9% 37%,#ffca7245 40%,transparent 90%),
-        radial-gradient(circle 3vw at 71% 94%,#ffcd8522 48%,transparent 94%),
-        radial-gradient(circle 6vw at 92% 81%,#ffd68b35 60%,transparent 98%),
-        radial-gradient(circle 2.4vw at 88% 76%,#ffd68b46 46%,transparent 98%),
-        radial-gradient(circle 8vw at 97% 25%,#fcc36a22 55%,transparent 95%);
-      filter:blur(6px);animation:winter-haze 3s alternate ease-in-out infinite
+      content:"";position:absolute;inset:-6px;z-index:-1;
+      background:url('assets/tree.webp') 72% center/cover no-repeat;filter:blur(2.5px)
     }
     #winter-loader .orbit{position:relative;width:min(80vw,69svh,380px);aspect-ratio:1}
     #winter-loader svg,#winter-loader canvas{position:absolute;width:100%;height:100%;inset:0}
     #winter-loader svg{overflow:visible;fill:currentColor;stroke:none;animation:orbit 13s linear infinite}
-    #winter-loader text{font:500 14px Arial,sans-serif;letter-spacing:5px;text-transform:uppercase}
+    #winter-loader text{font:600 15px Montserrat,Arial,sans-serif;letter-spacing:0;paint-order:stroke;stroke:#26180999;stroke-width:2px;text-shadow:0 1px 4px #130e04}
     #winter-loader canvas{width:68%;height:68%;inset:16%}
     #winter-loader .orbit{transition:transform .48s ease}
     html:not(.preparing) #winter-loader{opacity:0;pointer-events:none}
     html:not(.preparing) #winter-loader .orbit{transform:scale(.87)}
     @keyframes orbit{to{transform:rotate(360deg)}}
-    @keyframes winter-haze{to{opacity:.54;transform:scale(1.09)}}
     @media (prefers-reduced-motion:reduce){#winter-loader *{animation:none!important;transition:none!important}}
   </style>
   <link rel="preload" href="assets/fonts/greatvibes.woff" as="font" type="font/woff" crossorigin>
   <link rel="icon" href="assets/logo.svg">
   <link rel="preload" href="assets/fonts/tenor.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="style.css?v=brief-1" as="style">
+  <link rel="preload" href="style.css?v=fir-2" as="style">
   <script defer src="settings.js"></script>
-  <script defer src="lights.js?v=brief-1"></script>
-  <script defer src="branches.js?v=brief-1"></script>
-  <script defer src="lettering.js?v=brief-1"></script>
-  <script defer src="app.js?v=brief-1"></script>
+  <script defer src="lights.js?v=fir-2"></script>
+  <script defer src="branches.js?v=fir-2"></script>
+  <script defer src="lettering.js?v=fir-2"></script>
+  <script defer src="app.js?v=fir-2"></script>
 </head>
 <body>
   <div id="winter-loader" role="status" aria-label="Загружается новогодний проект Ледин Клиники">
     <div class="orbit" aria-hidden="true">
-      <svg viewBox="0 0 320 320">
-        <defs><path id="orbit-line" d="M160 286a126 126 0 1 1 0-252a126 126 0 1 1 0 252"/></defs>
-        <text text-anchor="middle"><textPath href="#orbit-line" startOffset="50%" textLength="727" lengthAdjust="spacing">Новогодний проект Ледин Клиники</textPath></text>
+      <svg viewBox="0 0 320 320" aria-label="Новогодний проект Ледин Клиники">
         <path d="M160 268Q161 278 170 279Q161 280 160 290Q159 280 150 279Q159 278 160 268"/>
       </svg>
       <canvas width="560" height="560"></canvas>
     </div>
   </div>
   <script>
+  // Safari рассчитывает длину textPath по-разному до и после загрузки шрифта.
+  // Каждая буква получает фиксированный угол, внизу остаётся место для звезды.
+  function writeOrbit(ring,center,radius) {
+    const letters=Array.from(ring.closest('svg').getAttribute('aria-label').toUpperCase());
+    const gap=1.6;
+    const step=360/(letters.length+gap);
+    letters.forEach((letter,i)=>{
+      if(letter===' ')return;
+      const node=document.createElementNS('http://www.w3.org/2000/svg','text');
+      node.setAttribute('x',center);
+      node.setAttribute('y',center-radius);
+      node.setAttribute('text-anchor','middle');
+      node.setAttribute('transform','rotate('+((i-(letters.length-1)/2)*step)+' '+center+' '+center+')');
+      node.textContent=letter;
+      ring.append(node);
+    });
+  }
+  writeOrbit(document.querySelector('#winter-loader svg'),160,126);
   // Жестяная юла. Орнамент движется по поверхности вращения, свет остаётся на месте.
   (()=>{
     const loader=document.getElementById('winter-loader');
@@ -175,7 +179,7 @@
     paint(start);
   })();
   </script>
-  <link rel="stylesheet" href="style.css?v=brief-1">
+  <link rel="stylesheet" href="style.css?v=fir-2">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
@@ -212,9 +216,7 @@
       <div class="wrap">
         <div class="project">
           <svg viewBox="0 0 144 144" role="img" aria-label="Новогодний проект Ледин Клиники">
-            <defs><path id="project-circle" d="M72 128a56 56 0 1 1 0-112a56 56 0 1 1 0 112"/></defs>
             <g class="project-orbit">
-              <text text-anchor="middle"><textPath href="#project-circle" startOffset="50%" textLength="325" lengthAdjust="spacing">Новогодний проект Ледин Клиники</textPath></text>
               <path d="M72 126Q72 132 78 133Q72 134 72 140Q72 134 66 133Q72 132 72 126"/>
             </g>
             <path class="project-star" d="M72 39Q74 69 96 72Q74 75 72 105Q70 75 48 72Q70 69 72 39M94 43Q94 52 102 53Q94 54 94 63Q94 54 86 53Q94 52 94 43M51 83Q51 89 57 90Q51 91 51 97Q51 91 45 90Q51 89 51 83"/>
