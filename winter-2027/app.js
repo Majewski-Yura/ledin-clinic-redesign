@@ -12,23 +12,29 @@ for (const item of [...track.children]) {
   repeat.setAttribute('aria-hidden','true');
   track.append(repeat);
 }
-// На первом экране высота следует за окном браузера. Ниже по странице
-// фиксируем её, чтобы скрытие панели Safari не сдвигало остальные разделы.
-let lockedWidth=0;
-function onScroll(){
-  if (scrollY<=0) {
-    if (lockedWidth) game.style.removeProperty('--game-height');
-    lockedWidth=0;
-  } else if (lockedWidth!==game.clientWidth) {
-    lockedWidth=game.clientWidth;
-    game.style.setProperty('--game-height',innerHeight+'px');
-  }
-  const show=game.getBoundingClientRect().bottom<=1;
-  header.classList.toggle('scrolled',show);
+// Адресная строка меняет высоту окна прямо под пальцем. Сохраняем
+// начальный размер игры до поворота телефона или изменения ширины.
+let layoutWidth=0;
+function sizeGame() {
+  if (layoutWidth===innerWidth && matchMedia('(pointer:coarse)').matches) return;
+  layoutWidth=innerWidth;
+  game.style.setProperty('--game-height',innerHeight+'px');
+  game.classList.toggle('compact',innerHeight<=680);
+  game.classList.toggle('short',innerHeight<=720);
+  game.classList.toggle('low',innerHeight<=650);
 }
-window.addEventListener('scroll', onScroll, {passive:true});
+sizeGame();
+window.addEventListener('resize',sizeGame);
+let gameBottom=game.offsetHeight;
+function onScroll(){
+  header.classList.toggle('scrolled',scrollY>=gameBottom-1);
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+new ResizeObserver(()=>{
+  gameBottom=game.offsetHeight;
+  onScroll();
+}).observe(game);
 onScroll();
-new ResizeObserver(onScroll).observe(game);
 const menu = $('.menu');
 function toggleMenu(open) {
   menu.setAttribute('aria-expanded', String(open));
@@ -495,182 +501,201 @@ $('.again').onclick = () => {
   focusPanel(options[0]);
 };
 
-const galleryPhotos = $$('.gallery button');
-const galleryView = $('#gallery-view');
-const stage = $('.gallery-stage');
-const strip = $('.gallery-strip');
-const slides = [];
 const mobileGallery = matchMedia('(max-width:900px), (max-height:560px) and (orientation:landscape), (pointer:coarse)');
-let current = 0, swipe = null, glide = null;
-let pullY = 0, pullFrame = 0, dismissing = false;
 
-function showSlide(index) {
-  const count = galleryPhotos.length;
-  current = (index + count) % count;
-  // Загружаем кадры при первом открытии. Соседние снимки уже готовы к свайпу.
-  if (!slides.length) {
-    for (const button of galleryPhotos) {
-      const img = new Image();
-      img.alt = '';
-      img.draggable = false;
-      img.src = button.querySelector('img').src;
-      strip.append(img);
-      slides.push(img);
+// Галерея и карточки используют один и тот же жест. У каждого окна своя
+// лента, текущий индекс и анимация, которую можно подхватить пальцем.
+function mountViewer(dialog,stage,strip,buttons,createSlide,selectSlide) {
+  const slides = [];
+  let current = 0, swipe = null, glide = null;
+  let pullY = 0, pullFrame = 0, dismissing = false;
+
+  function showSlide(index) {
+    const count = buttons.length;
+    current = (index + count) % count;
+    if (!slides.length) {
+      buttons.forEach((button,i)=>{
+        const slide=createSlide(button,i);
+        strip.append(slide);
+        slides.push(slide);
+      });
     }
+    const half = Math.floor(count / 2);
+    slides.forEach((slide,i)=>{
+      const offset = (i - current + count + half) % count - half;
+      slide.style.transform = 'translate3d(' + offset * 100 + '%,0,0)';
+      slide.inert = i!==current;
+    });
+    selectSlide(slides[current],current);
   }
-  // Ближайшие соседи всегда на расстоянии ровно одной ширины, в том числе на стыке 5 → 1.
-  const half = Math.floor(count / 2);
-  slides.forEach((img, i) => {
-    const offset = (i - current + count + half) % count - half;
-    img.style.transform = 'translate3d(' + offset * 100 + '%,0,0)';
-    if (i===current) img.id = 'interior';
-    else img.removeAttribute('id');
-  });
-  $('#room-name').textContent = galleryPhotos[current].textContent;
-  $('.slide-controls span').textContent = (current + 1) + ' / ' + count;
-}
 
-const slideX = x => 'translate3d(' + x + 'px,0,0)';
-function interruptGlide() {
-  // Если палец снова коснулся экрана, продолжаем от видимой позиции снимка.
-  const transform = getComputedStyle(strip).transform;
-  const x = transform==='none' ? 0 : new DOMMatrixReadOnly(transform).m41;
-  glide?.cancel();
-  glide = null;
-  return x;
-}
-function changeSlide(delta, offset) {
-  if (offset===undefined) {
-    if (swipe || dismissing) return;
-    offset=interruptGlide();
+  const slideX = x => 'translate3d(' + x + 'px,0,0)';
+  function interruptGlide() {
+    // Если палец снова коснулся экрана, продолжаем от видимой позиции снимка.
+    const transform = getComputedStyle(strip).transform;
+    const x = transform==='none' ? 0 : new DOMMatrixReadOnly(transform).m41;
+    glide?.cancel();
+    glide = null;
+    return x;
   }
-  const width = stage.getBoundingClientRect().width;
-  const start = Math.max(-2*width,Math.min(2*width,offset + delta * width));
-  if (delta) showSlide(current + delta);
-  strip.style.transform = '';
-  if (!mobileGallery.matches || motionPreference.matches || Math.abs(start)<1) return;
-  glide = strip.animate([{transform:slideX(start)}, {transform:slideX(0)}], {
-    duration:Math.min(340,155 + Math.abs(start)*.48),
-    easing:'cubic-bezier(.2,.75,.25,1)'
+  function changeSlide(delta, offset) {
+    if (offset===undefined) {
+      if (swipe || dismissing) return;
+      offset=interruptGlide();
+    }
+    const width = stage.getBoundingClientRect().width;
+    const start = Math.max(-2*width,Math.min(2*width,offset + delta * width));
+    if (delta) showSlide(current + delta);
+    strip.style.transform = '';
+    if (!mobileGallery.matches || motionPreference.matches || Math.abs(start)<1) return;
+    glide = strip.animate([{transform:slideX(start)}, {transform:slideX(0)}], {
+      duration:Math.min(340,155 + Math.abs(start)*.48),
+      easing:'cubic-bezier(.2,.75,.25,1)'
+    });
+  }
+  // Сдвигаем окно целиком, чтобы подпись и кнопки оставались рядом с фотографией.
+  function moveDialog(y) {
+    pullY = Math.max(0,y);
+    dialog.style.translate = pullY ? '0 '+pullY+'px' : '';
+    dialog.style.setProperty('--veil', String(Math.max(0,1-pullY/(innerHeight*.6))));
+  }
+  function settleDialog(close) {
+    cancelAnimationFrame(pullFrame);
+    dismissing = close;
+    const from = pullY, to = close ? (innerHeight + dialog.offsetHeight)/2 + 32 : 0;
+    const start = performance.now();
+    function frame(now) {
+      const t = motionPreference.matches ? 1 : Math.max(0,Math.min(1,(now-start)/250));
+      const progress = close ? t*(.6+.4*t) : 1-(1-t)**3;
+      moveDialog(from + (to-from)*progress);
+      if (t<1) pullFrame = requestAnimationFrame(frame);
+      else if (close && dialog.open) dialog.close();
+    }
+    frame(start);
+  }
+  function resetMotion() {
+    swipe = null;
+    cancelAnimationFrame(pullFrame);
+    dismissing = false;
+    moveDialog(0);
+    glide?.cancel();
+    glide = null;
+    strip.style.transform = '';
+  }
+  buttons.forEach((btn,index) => {
+    btn.setAttribute('aria-haspopup','dialog');
+    btn.onclick = () => {
+      resetMotion();
+      showSlide(index);
+      dialog.showModal();
+      slides[current].scrollTop=0;
+    };
   });
-}
-// Сдвигаем окно целиком, чтобы подпись и кнопки оставались рядом с фотографией.
-function moveGallery(y) {
-  pullY = Math.max(0,y);
-  galleryView.style.translate = pullY ? '0 '+pullY+'px' : '';
-  galleryView.style.setProperty('--veil', String(Math.max(0,1-pullY/(innerHeight*.6))));
-}
-function settleGallery(close) {
-  cancelAnimationFrame(pullFrame);
-  dismissing = close;
-  const from = pullY, to = close ? (innerHeight + galleryView.offsetHeight)/2 + 32 : 0;
-  const start = performance.now();
-  function frame(now) {
-    const t = motionPreference.matches ? 1 : Math.max(0,Math.min(1,(now-start)/250));
-    const progress = close ? t*(.6+.4*t) : 1-(1-t)**3;
-    moveGallery(from + (to-from)*progress);
-    if (t<1) pullFrame = requestAnimationFrame(frame);
-    else if (close && galleryView.open) galleryView.close();
-  }
-  frame(start);
-}
-function resetGalleryMotion() {
-  swipe = null;
-  cancelAnimationFrame(pullFrame);
-  dismissing = false;
-  moveGallery(0);
-  glide?.cancel();
-  glide = null;
-  strip.style.transform = '';
-}
-galleryPhotos.forEach((btn,index) => {
-  btn.setAttribute('aria-haspopup','dialog');
-  btn.onclick = () => {
-    resetGalleryMotion();
-    showSlide(index);
-    galleryView.showModal();
-  };
-});
-$$('.slide-controls button').forEach((btn,i) => btn.onclick = () => changeSlide(i ? 1 : -1));
-galleryView.addEventListener('keydown',e => {
-  if (e.key==='ArrowLeft') changeSlide(-1);
-  if (e.key==='ArrowRight') changeSlide(1);
-});
-galleryView.addEventListener('close',resetGalleryMotion);
-new ResizeObserver(()=>{
-  if (!dismissing && (swipe || pullY || glide?.playState==='running')) resetGalleryMotion();
-}).observe(stage);
+  dialog.addEventListener('click',e=>{
+    const control=e.target.closest('.slide-controls button,.profile-image button');
+    if (control) changeSlide(control.matches('.previous,.slide-controls button:first-child') ? -1 : 1);
+  });
+  dialog.addEventListener('keydown',e => {
+    if (e.target.closest('video')) return;
+    if (e.key==='ArrowLeft') changeSlide(-1);
+    if (e.key==='ArrowRight') changeSlide(1);
+  });
+  dialog.addEventListener('close',resetMotion);
+  new ResizeObserver(()=>{
+    if (!dismissing && (swipe || pullY || glide?.playState==='running')) resetMotion();
+  }).observe(stage);
 
-stage.addEventListener('pointerdown',e=>{
-  if (!e.isPrimary || e.button!==0 || !mobileGallery.matches || dismissing) return;
-  const offset = interruptGlide();
-  const {width,height} = stage.getBoundingClientRect();
-  swipe = {id:e.pointerId, x:e.clientX, y:e.clientY, width, height, offset, position:offset,
-    last:0, lastTime:e.timeStamp, velocity:0, axis:null};
-  strip.style.transform = slideX(offset);
-  stage.setPointerCapture(e.pointerId);
-});
-function followFinger(e) {
-  const s = swipe;
-  if (!s || e.pointerId!==s.id) return;
-  const dx=e.clientX-s.x, dy=e.clientY-s.y;
-  if (!s.axis) {
-    if (Math.max(Math.abs(dx),Math.abs(dy))<6) return;
-    s.axis=Math.abs(dy)>Math.abs(dx) ? 'y' : 'x';
-    if (s.axis==='y') {
-      // Если перехватили ещё листающийся кадр, доводим его до центра.
-      changeSlide(0,s.offset);
-      if (dy<0 && !pullY) {
-        swipe=null;
-        return;
+  stage.addEventListener('pointerdown',e=>{
+    if (!e.isPrimary || e.button!==0 || !mobileGallery.matches || dismissing) return;
+    if (e.target.closest('a,button,video')) return;
+    const offset = interruptGlide();
+    const {width,height} = stage.getBoundingClientRect();
+    swipe = {scrollTop:slides[current].scrollTop, id:e.pointerId, x:e.clientX, y:e.clientY, width, height, offset, position:offset,
+      last:0, lastTime:e.timeStamp, velocity:0, axis:null};
+    strip.style.transform = slideX(offset);
+    stage.setPointerCapture(e.pointerId);
+  });
+  function followFinger(e) {
+    const s = swipe;
+    if (!s || e.pointerId!==s.id) return;
+    const dx=e.clientX-s.x, dy=e.clientY-s.y;
+    if (!s.axis) {
+      if (Math.max(Math.abs(dx),Math.abs(dy))<6) return;
+      s.axis=Math.abs(dy)>Math.abs(dx) ? 'y' : 'x';
+      if (s.axis==='y') {
+        // Если перехватили ещё листающийся кадр, доводим его до центра.
+        changeSlide(0,s.offset);
+        // В длинной биографии сначала прокручиваем текст до начала.
+        if (s.scrollTop>0 || (dy<0 && !pullY)) {
+          swipe=null;
+          return;
+        }
+        cancelAnimationFrame(pullFrame);
+        s.fromY=pullY;
       }
-      cancelAnimationFrame(pullFrame);
-      s.fromY=pullY;
     }
+    const distance=s.axis==='y' ? dy : dx;
+    const elapsed=e.timeStamp-s.lastTime;
+    if (elapsed>0 && distance!==s.last) {
+      s.velocity=(distance-s.last)/elapsed;
+      s.last=distance;
+      s.lastTime=e.timeStamp;
+    }
+    if (s.axis==='y') return moveDialog(s.fromY+dy);
+    s.position=Math.max(-2*s.width,Math.min(2*s.width,s.offset+dx));
+    strip.style.transform=slideX(s.position);
   }
-  const distance=s.axis==='y' ? dy : dx;
-  const elapsed=e.timeStamp-s.lastTime;
-  if (elapsed>0 && distance!==s.last) {
-    s.velocity=(distance-s.last)/elapsed;
-    s.last=distance;
-    s.lastTime=e.timeStamp;
+  stage.addEventListener('pointermove',followFinger);
+  // Браузер может принять быстрый взмах за инерционную прокрутку и поглотить
+  // следующий тап по миниатюре. Масштабирование двумя пальцами оставляем браузеру.
+  stage.addEventListener('touchmove',e=>{
+    if (!swipe || e.touches.length!==1 || !e.cancelable) return;
+    const touch=e.touches[0];
+    const dy=touch.clientY-swipe.y;
+    if (!swipe.axis && Math.abs(dy)>Math.abs(touch.clientX-swipe.x) && (dy<0 || swipe.scrollTop>0)) return;
+    e.preventDefault();
+  },{passive:false});
+  stage.addEventListener('pointerup',e=>{
+    followFinger(e);
+    const s=swipe;
+    if (!s || e.pointerId!==s.id) return;
+    swipe=null;
+    if (s.axis==='y') {
+      const flick=e.timeStamp-s.lastTime<90 && Math.abs(s.velocity)>.55;
+      const far=pullY>=Math.min(115,Math.max(60,s.height*.26));
+      return settleDialog(flick ? s.velocity>0 && pullY>30 : far);
+    }
+    // Направление задаёт текущий жест, даже если предыдущий переход ещё шёл.
+    const dx=e.clientX-s.x;
+    const far = Math.abs(dx)>=Math.min(s.width*.23,100);
+    const quick = Math.abs(dx)>18 && e.timeStamp-s.lastTime<90 && Math.abs(s.velocity)>.52;
+    const flip = s.axis==='x' && (quick ? s.velocity*dx>0 : far);
+    changeSlide(flip ? -Math.sign(dx) : 0,s.position);
+  });
+  function cancelSwipe(e) {
+    const s=swipe;
+    if (s?.id!==e.pointerId) return;
+    swipe=null;
+    if (s.axis==='y') settleDialog(false);
+    else changeSlide(0,s.position);
   }
-  if (s.axis==='y') return moveGallery(s.fromY+dy);
-  s.position=Math.max(-2*s.width,Math.min(2*s.width,s.offset+dx));
-  strip.style.transform=slideX(s.position);
+  stage.addEventListener('pointercancel',cancelSwipe);
+  stage.addEventListener('lostpointercapture',cancelSwipe);
 }
-stage.addEventListener('pointermove',followFinger);
-// Браузер может принять быстрый взмах за инерционную прокрутку и поглотить
-// следующий тап по миниатюре. Масштабирование двумя пальцами оставляем браузеру.
-stage.addEventListener('touchmove',e=>{
-  if (swipe && e.touches.length===1 && e.cancelable) e.preventDefault();
-},{passive:false});
-stage.addEventListener('pointerup',e=>{
-  followFinger(e);
-  const s=swipe;
-  if (!s || e.pointerId!==s.id) return;
-  swipe=null;
-  if (s.axis==='y') {
-    const flick=e.timeStamp-s.lastTime<90 && Math.abs(s.velocity)>.55;
-    const far=pullY>=Math.min(115,Math.max(60,s.height*.26));
-    return settleGallery(flick ? s.velocity>0 && pullY>30 : far);
-  }
-  // Направление задаёт текущий жест, даже если предыдущий переход ещё шёл.
-  const dx=e.clientX-s.x;
-  const far = Math.abs(dx)>=Math.min(s.width*.23,100);
-  const quick = Math.abs(dx)>18 && e.timeStamp-s.lastTime<90 && Math.abs(s.velocity)>.52;
-  const flip = s.axis==='x' && (quick ? s.velocity*dx>0 : far);
-  changeSlide(flip ? -Math.sign(dx) : 0,s.position);
+
+const galleryPhotos = $$('.gallery button');
+mountViewer($('#gallery-view'),$('.gallery-stage'),$('.gallery-strip'),galleryPhotos,button=>{
+  const img = new Image();
+  img.alt = '';
+  img.draggable = false;
+  img.src = button.querySelector('img').src;
+  return img;
+},(img,index)=>{
+  $('#interior')?.removeAttribute('id');
+  img.id='interior';
+  $('#room-name').textContent = galleryPhotos[index].textContent;
+  $('.slide-controls span').textContent = (index+1)+' / '+galleryPhotos.length;
 });
-function cancelSwipe(e) {
-  const s=swipe;
-  if (s?.id!==e.pointerId) return;
-  swipe=null;
-  if (s.axis==='y') settleGallery(false);
-  else changeSlide(0,s.position);
-}
-stage.addEventListener('pointercancel',cancelSwipe);
-stage.addEventListener('lostpointercapture',cancelSwipe);
 
 const staff = [
   {
@@ -696,39 +721,53 @@ const staff = [
   }
 ];
 const profile = $('#doctor-info');
-const video = $('video');
 const specialist = $('select[name=doctor]');
 staff.forEach((doctor, index) => {
   const button = document.createElement('button');
   button.className = 'doctor';
   button.setAttribute('aria-haspopup','dialog');
-  button.innerHTML = '<span class="portrait-box" data-doctor="'+doctor.id+'"><img src="'+asset(doctor.id+'.webp')+'" width="700" height="760" alt="" loading="lazy"></span><strong>'+doctor.name+'</strong><span>'+doctor.role+'</span><small>О враче <svg aria-hidden="true"><use href="#arrow"/></svg></small>';
-  button.onclick = () => {
-    $('#doctor-name').textContent = doctor.fullName;
-    $('.specialty').textContent = doctor.role;
-    $('.bio').textContent = doctor.bio;
-    $('.profile .portrait-box').dataset.doctor=doctor.id;
-    $('.portrait').src = button.querySelector('img').src;
-    $('#doctor-link').href = 'https://ledin-clinic.ru/vrachi/'+doctor.url+'/';
-    const clip = campaign.videos?.[doctor.id];
-    video.hidden = !clip;
-    if (clip) video.src = clip;
-    $('#ask-doctor').onclick = () => {
-      specialist.selectedIndex = index+1;
-      profile.close();
-      $('#ask').scrollIntoView();
-      $('input[name=person]').focus({preventScroll:true});
-    };
-    profile.showModal();
-  };
+  button.innerHTML = '<span class="portrait-box" data-doctor="'+doctor.id+'"><img src="'+asset(doctor.id+'.webp')+'" width="700" height="760" alt="" decoding="async" fetchpriority="low"></span><strong>'+doctor.name+'</strong><span>'+doctor.role+'</span><small>О враче <svg aria-hidden="true"><use href="#arrow"/></svg></small>';
   $('.people').append(button);
   specialist.add(new Option(doctor.name));
 });
-profile.addEventListener('close', () => {
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
+
+function createProfile(button,index) {
+  const doctor=staff[index];
+  const card=$('#profile-template').content.firstElementChild.cloneNode(true);
+  card.querySelector('h2').textContent=doctor.fullName;
+  card.querySelector('.specialty').textContent=doctor.role;
+  card.querySelector('.bio').textContent=doctor.bio;
+  card.querySelector('.portrait-box').dataset.doctor=doctor.id;
+  card.querySelector('.portrait').src=button.querySelector('img').src;
+  card.querySelector('.link').href='https://ledin-clinic.ru/vrachi/'+doctor.url+'/';
+  card.querySelector('.pill').onclick=()=>{
+    specialist.selectedIndex=index+1;
+    profile.close();
+    $('#ask').scrollIntoView();
+    $('input[name=person]').focus({preventScroll:true});
+  };
+  return card;
+}
+function stopClips() {
+  for (const video of profile.querySelectorAll('video[src]')) {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  }
+}
+mountViewer(profile,$('.profile-stage'),$('.profile-strip'),$$('.people .doctor'),createProfile,(card,index)=>{
+  stopClips();
+  card.scrollTop=0;
+  for (const [selector,id] of [['h2','doctor-name'],['.link','doctor-link'],['.pill','ask-doctor']]) {
+    document.getElementById(id)?.removeAttribute('id');
+    card.querySelector(selector).id=id;
+  }
+  const clip=campaign.videos?.[staff[index].id];
+  const video=card.querySelector('video');
+  video.hidden=!clip;
+  if (clip) video.src=clip;
 });
+profile.addEventListener('close',stopClips);
 $$('dialog').forEach(dialog => {
   dialog.querySelector('.close').onclick = () => dialog.close();
   dialog.addEventListener('click', e => {
@@ -804,7 +843,7 @@ function revealSections(){
   if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
   const playing = new Map();
   const seen = new WeakSet();
-  const blocks = $$('.about-copy > div, .gallery button, .principles li, .section-head, .people .doctor, .guide-content > *, .ask > *, .location > *, footer .wrap');
+  const blocks = $$('.about-copy > div, .gallery button, .principles li, .section-head, .guide-content > *, .ask > *, .location > *, footer .wrap');
   for (const line of $$('.principles svg > *')) line.setAttribute('pathLength','1');
 
   function reveal(block, direction, delay) {
@@ -830,24 +869,19 @@ function revealSections(){
       }
       play(el,[start,end],heading?730:565,wait);
     }
-    // Изображение раскрывается внутри рамки. Масштаб и выравнивание портретов
-    // в стилях при этом сохраняются, подписи немного отстают от снимка.
-    if (block.matches('.gallery button,.facade,.scene,.doctor')) {
-      const img = block.querySelector('img');
-      const start = {opacity:.12, scale:1.065};
-      const end = {opacity:1, scale:1};
-      if (!block.matches('.doctor')) {
-        start.clipPath = 'inset(0 0 68% 0 round 14px)';
-        end.clipPath = 'inset(0 0 0 0 round 0px)';
-      }
-      play(img,[start,end],900);
+    // Портреты показываем сразу, без повторной анимации при декодировании.
+    if (block.matches('.gallery button,.facade,.scene')) {
+      play(block.querySelector('img'),[
+        {opacity:.12,scale:1.065,clipPath:'inset(0 0 68% 0 round 14px)'},
+        {opacity:1,scale:1,clipPath:'inset(0 0 0 0 round 0px)'}
+      ],900);
       if (block.matches('.scene')) {
         play(block.querySelector('.message'),[
           {opacity:0, clipPath:'inset(-15% 100% -15% -15%)'},
           {opacity:1, clipPath:'inset(-15% -15% -15% -15%)'}
         ],950,300);
       } else {
-        [...block.children].filter(el=>!el.contains(img)).forEach((el,i)=>lift(el,185+i*55));
+        lift(block.querySelector('span'),185);
       }
     } else if (block.matches('.principles li')) {
       block.querySelectorAll('svg > *').forEach((line,i)=>{
@@ -869,7 +903,7 @@ function revealSections(){
       seen.add(target);
       if (!isIntersecting) continue;
       // При возврате из просмотра и при прокрутке назад фотографии уже открыты.
-      if (target.matches('.gallery button,.doctor,.scene,.facade')) observer.unobserve(target);
+      if (target.matches('.gallery button,.scene,.facade')) observer.unobserve(target);
       if (first || motionPreference.matches || playing.has(target) || target.matches(':focus-within')) continue;
       const fromBottom = box.top + box.height/2 > innerHeight/2;
       const row = Math.round((fromBottom?box.top:box.bottom)/12);

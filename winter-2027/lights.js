@@ -70,7 +70,15 @@ function mountTreeLights(game, options, spots, getDrag) {
       rim.shadowColor = '#ffc886';
       rim.shadowBlur = 5;
       rim.drawImage(tex,8,8);
-      textures.set(button.dataset.key,{tex,lit});
+      const texture={tex,lit,cache:new Map()};
+      // При открытии локальных файлов браузер может запретить чтение пикселей.
+      try {
+        texture.pixels=new Uint32Array(g.getImageData(0,0,96,96).data.buffer);
+        texture.litPixels=new Uint32Array(rim.getImageData(0,0,112,112).data.buffer);
+      } catch (error) {
+        if (error.name!=='SecurityError') throw error;
+      }
+      textures.set(button.dataset.key,texture);
     });
     requestDraw();
   };
@@ -101,8 +109,10 @@ function mountTreeLights(game, options, spots, getDrag) {
     width = rect.width;
     height = rect.height;
     ratio = Math.min(devicePixelRatio,2,Math.sqrt(2200000/(width*height)));
-    canvas.width = Math.round(width*ratio);
-    canvas.height = Math.round(height*ratio);
+    const w=Math.round(width*ratio), h=Math.round(height*ratio);
+    // Даже присвоение прежнего размера очищает холст, оставляя кадр без бликов.
+    if (canvas.width!==w) canvas.width=w;
+    if (canvas.height!==h) canvas.height=h;
     scale = Math.max(img.width/1672,img.height/941);
     ox = img.left-rect.left+(img.width-scale*1672)*ax;
     oy = img.top-rect.top+(img.height-scale*941)*ay;
@@ -147,6 +157,57 @@ function mountTreeLights(game, options, spots, getDrag) {
     ctx.restore();
   }
 
+  // В каждой точке стекла отражаем направление к зрителю от нормали сферы.
+  // Луч пересекает плоскость игрушки. Её края изгибаются сильнее середины.
+  function curvedImage(texture,ball,u,v,radius,angle) {
+    const source=compact ? texture.lit : texture.tex;
+    const pixels=compact ? texture.litPixels : texture.pixels;
+    if (!pixels) return source;
+    let tile=texture.cache.get(ball);
+    const size=Math.min(128,Math.max(32,Math.ceil(2*radius*ball*scale*ratio/16)*16));
+    if (!tile || tile.size!==size) {
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=size;
+      const brush=canvas.getContext('2d');
+      const frame=brush.createImageData(size,size);
+      tile={canvas,brush,frame,size,out:new Uint32Array(frame.data.buffer)};
+      texture.cache.set(ball,tile);
+    }
+    // У неподвижных игрушек меняются только огоньки вокруг отражения.
+    const key=[u,v,radius,angle].map(n=>Math.round(n*500)).join('/')+compact;
+    if (tile.key===key) return tile.canvas;
+    tile.key=key;
+    const nz=Math.sqrt(1-u*u-v*v);
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const half=source.width*.5;
+    const focus=half/(2.25*radius);
+    const step=radius*2/size;
+    const out=tile.out;
+    out.fill(0);
+    for (let j=0;j<size;j++) {
+      const y=v+(j+.5)*step-radius;
+      for (let i=0;i<size;i++) {
+        const x=u+(i+.5)*step-radius;
+        const depth=1-x*x-y*y;
+        if (depth<=0) continue;
+        const z=Math.sqrt(depth);
+        const rx=2*x*z, ry=2*y*z, rz=2*depth-1;
+        const dot=u*rx+v*ry+nz*rz;
+        const facing=2*nz*dot-rz;
+        if (facing<=0) continue;
+        const a=(rx-2*u*dot)*focus/facing;
+        const b=(ry-2*v*dot)*focus/facing;
+        const col=Math.floor(half-a*c-b*s);
+        const row=Math.floor(half-a*s+b*c);
+        if (col>=0 && col<source.width && row>=0 && row<source.height) {
+          out[j*size+i]=pixels[row*source.width+col];
+        }
+      }
+    }
+    tile.brush.putImageData(tile.frame,0,0);
+    return tile.canvas;
+  }
+
   // Нормаль к сферическому зеркалу делит пополам угол между зрителем и объектом.
   function reflect(x,y,r,toys,t) {
     if (x*scale+ox < -r*scale || x*scale+ox > width+r*scale) return;
@@ -167,19 +228,13 @@ function mountTreeLights(game, options, spots, getDrag) {
       const u=dx/normal, v=dy/normal;
       const perspective=z/distance;
       const extent=compact ? r*(.34+.12*perspective) : r*(.13+.26*perspective);
-      const angle=Math.atan2(dy,dx);
+      const reflection=curvedImage(toy.image,r,u,v,extent/r,toy.tilt);
       ctx.save();
       ctx.translate(r*u,r*v);
-      // К краю шара отражение становится уже и теряет яркость.
-      ctx.rotate(angle);
-      ctx.scale(compact ? .80+.20*perspective : .48+.52*perspective,1);
-      ctx.rotate(-angle);
-      ctx.scale(-1,1);
-      ctx.rotate(-toy.tilt);
-      const intensity=compact ? (toy.moving ? .98 : .84)*(.84+.16*perspective)
+      const intensity=compact ? .70*(toy.moving ? .98 : .84)*(.84+.16*perspective)
                               : (toy.moving ? .78 : .54)*(.32+.68*perspective);
       stamp(halo,0,0,extent*1.45,intensity*.22);
-      stamp(compact ? toy.image.lit : toy.image.tex,0,0,extent,intensity);
+      stamp(reflection,0,0,extent,intensity);
       ctx.restore();
     }
     for (let i=0; i<bulbs.length; i++) {
@@ -211,7 +266,9 @@ function mountTreeLights(game, options, spots, getDrag) {
       box ??= canvas.getBoundingClientRect();
       const rect=node.getBoundingClientRect();
       if (!rect.width) return;
-      const tilt=moving ? -.087 : (parseFloat(getComputedStyle(node).rotate)||0)*Math.PI/180;
+      const style=getComputedStyle(node);
+      const matrix=style.transform==='none' ? null : new DOMMatrixReadOnly(style.transform);
+      const tilt=(matrix ? Math.atan2(matrix.b,matrix.a) : 0)+(parseFloat(style.rotate)||0)*Math.PI/180;
       toys.push({image,moving,tilt,x:(rect.x-box.x+rect.width/2-ox)/scale,y:(rect.y-box.y+rect.height/2-oy)/scale});
     }
     for (const spot of spots) {
@@ -232,19 +289,37 @@ function mountTreeLights(game, options, spots, getDrag) {
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let frame=0, last=-100, inView=true;
+  let pausedAt=0, pausedTime=0, resumeTimer;
+  const touchScreen=matchMedia('(pointer:coarse)');
+  function resume() {
+    if (!pausedAt) return;
+    clearTimeout(resumeTimer);
+    pausedTime+=performance.now()-pausedAt;
+    pausedAt=0;
+    requestDraw();
+  }
+  // Во время прокрутки оставляем последний кадр на экране. При касании
+  // игрушки сразу продолжаем с того же момента, без скачка яркости.
+  window.addEventListener('scroll',()=>{
+    if (!inView || !touchScreen.matches || getDrag()?.ghost || reduce.matches) return;
+    if (!pausedAt) pausedAt=performance.now();
+    clearTimeout(resumeTimer);
+    resumeTimer=setTimeout(resume,125);
+  },{passive:true});
+  game.addEventListener('pointerdown',resume,{capture:true,passive:true});
   function requestDraw() {
     if (!frame && inView && !document.hidden) frame=requestAnimationFrame(draw);
   }
   function draw(now) {
     frame=0;
-    if (!inView || document.hidden) return;
+    if (!inView || document.hidden || pausedAt) return;
     // Если анимация отключена, обновляем только статичный свет и отражение выбора.
     if (!reduce.matches) {
       requestDraw();
       if (!getDrag()?.ghost && now-last<32) return;
     }
     last=now;
-    const t=reduce.matches ? 1.5 : now/1000;
+    const t=reduce.matches ? 1.5 : (now-pausedTime)/1000;
     ctx.resetTransform();
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.setTransform(ratio*scale,0,0,ratio*scale,ratio*ox,ratio*oy);
@@ -264,7 +339,6 @@ function mountTreeLights(game, options, spots, getDrag) {
   for (const spot of spots) change.observe(spot,{attributes:true,attributeFilter:['data-key']});
   window.addEventListener('pointermove',()=>{if (reduce.matches && getDrag()?.ghost) requestDraw()},{passive:true});
   game.addEventListener('lostpointercapture',requestDraw);
-  window.addEventListener('resize',layout);
   reduce.addEventListener('change',requestDraw);
   document.addEventListener('visibilitychange',requestDraw);
   window.addEventListener('pageshow',e=>{
