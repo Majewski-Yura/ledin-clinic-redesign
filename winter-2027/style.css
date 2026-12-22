@@ -176,6 +176,10 @@ dialog[open],.choices{animation:appear .3s ease-out}
 .gallery{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:repeat(2,clamp(210px,19.5vw,350px));gap:clamp(14px,1.3vw,24px);margin-top:clamp(66px,6vw,110px);scroll-margin-top:26px}
 .gallery button,.facade{position:relative;overflow:hidden;border-radius:20px;isolation:isolate}
 .gallery button:first-child{grid-row:span 2}
+@media screen and (prefers-reduced-motion:no-preference){
+ .gallery button{transition:opacity .52s ease-out}
+ .gallery button.photo-wait:not(:focus-within){opacity:.12;transition:none}
+}
 .gallery button:first-child img{object-position:86% 8%;transform-origin:74% 22%}
 .gallery img,.facade img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1);z-index:-1}
 .gallery button span,.facade span{position:absolute;bottom:15px;left:16px;background:var(--cream);padding:9px 14px;border-radius:100px;font-size:12px;line-height:1.2;letter-spacing:.02em;display:flex;align-items:center;gap:14px}
@@ -211,6 +215,21 @@ form{background:var(--cream);padding:clamp(24px,3vw,48px);border-radius:24px;dis
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 label{display:block;font-size:14px;font-weight:500;min-width:0}
 input:not([type=checkbox]),select,textarea{display:block;border:0;border-bottom:1px solid #b9b1a5;background:transparent;border-radius:0;font-size:16px;padding:12px 0;color:var(--ink);font-weight:400;width:100%;line-height:1.45}
+#callback select{
+ appearance:none;-webkit-appearance:none;padding-right:24px;
+ background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23665c50' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 2px center / 16px no-repeat
+}
+#callback label:not(.consent):focus-within{color:#805836}
+#callback :is(input:not([type=checkbox]),select,textarea){
+ caret-color:#805836;transition:border-color .18s,box-shadow .18s
+}
+#callback :is(input:not([type=checkbox]),select,textarea):focus{
+ outline:none;border-bottom-color:#936943;box-shadow:inset 0 -1px #936943
+}
+@media(forced-colors:active){
+ #callback select{appearance:auto;background-image:none}
+ #callback :is(input:not([type=checkbox]),select,textarea):focus{outline:2px solid Highlight;outline-offset:0}
+}
 input::placeholder,textarea::placeholder,.optional{color:#67645f;font-size:14px}
 textarea{resize:vertical;min-height:77px;height:77px}
 input[type=checkbox]{width:18px;height:18px;margin:1px 0;accent-color:var(--rust);flex-shrink:0;cursor:pointer}
@@ -257,6 +276,13 @@ dialog .pill{width:100%;margin-top:12px}
 .slide-controls{display:flex;align-items:center;gap:10px;font-size:13px;white-space:nowrap}
 .slide-controls button{border:1px solid var(--camel)}
 .slide-controls button:first-child svg{transform:rotate(180deg)}
+/* Одинаковая область просмотра для горизонтальных и вертикальных снимков. */
+@media(max-width:900px),(max-height:560px) and (orientation:landscape){
+ #gallery-view{width:min(94vw,calc((90svh - 74px)*4/3));overflow:hidden}
+ #interior{width:100%;height:min(94vw,calc(90svh - 74px));background:#24211e}
+ .gallery-foot{height:72px;line-height:1.25}
+ .slide-controls{flex-shrink:0}
+}
 @media(hover:hover){
  nav>a:hover:after{transform:scaleX(1)}
  .primary:hover,.outline:hover,.slide-controls button:hover,.close:hover,.up:hover{background:#4e4b46;color:white}
@@ -359,7 +385,7 @@ dialog .pill{width:100%;margin-top:12px}
  .hero{background-position:left -13.5vw;background-size:280% auto}
  .backdrop{top:16%;height:84%;object-position:60% center;mask-image:linear-gradient(180deg,transparent,#000 24%);-webkit-mask-image:linear-gradient(180deg,transparent,#000 24%)}
  .hero:before{background:linear-gradient(transparent 63%,#0e100e99 78%,#100e0bf2 100%)}
- .panel{display:flex;flex-direction:column;padding:clamp(63px,9svh,90px) var(--pad) max(32px,env(safe-area-inset-bottom));width:100%;min-width:0;min-height:100vh;min-height:100dvh;scroll-margin:0}
+ .panel{display:flex;flex-direction:column;padding:clamp(63px,9svh,90px) var(--pad) max(32px,env(safe-area-inset-bottom));width:100%;min-width:0;min-height:100vh;min-height:var(--game-height,100dvh);scroll-margin:0}
  .project{top:8px;width:clamp(41px,12.25vw,50px)}
  .project text{font-size:12px}
  .game-logo{width:62px}
@@ -384,7 +410,7 @@ dialog .pill{width:100%;margin-top:12px}
  .reset{width:36px;height:36px}
  .tip{font-size:12px;text-align:center;width:100%;margin-top:8px}
  .completed .branches{display:none}
- .hero.completed{min-height:100vh;min-height:100dvh}
+ .hero.completed{min-height:100vh;min-height:var(--game-height,100dvh)}
  .hero.completed:before{background:linear-gradient(transparent 32%,#100d0659 60%,#0a0d099c)}
  .results h2{font-size:clamp(31px,8.6vw,50px)}
  .result-actions{flex-direction:column}
@@ -465,7 +491,7 @@ dialog .pill{width:100%;margin-top:12px}
  .game-logo{top:9px;left:var(--pad)}
  .masthead,header.scrolled .masthead{padding-block:7px}
  .menu{display:grid;place-items:center;width:41px;height:41px;margin-left:auto}
- .hero,.hero.completed{--slot:clamp(54px,17svh,91px);padding:0;min-height:100vh;min-height:100dvh;display:grid;align-items:center}
+ .hero,.hero.completed{--slot:clamp(54px,17svh,91px);padding:0;min-height:100vh;min-height:var(--game-height,100dvh);display:grid;align-items:center}
  .hero .wrap{width:auto;margin:0 var(--pad)}
  .hero:before,.hero.completed:before{background:linear-gradient(transparent 46%,#100e0d66)}
  .backdrop{mask-image:none;-webkit-mask-image:none;top:0;height:100%;object-position:50% 18%}
@@ -592,7 +618,7 @@ dialog .pill{width:100%;margin-top:12px}
 @media(max-width:740px),(max-height:560px) and (orientation:landscape){
  .hero.completed .panel{
    display:grid;grid-template-columns:minmax(0,1fr);place-items:center;
-   padding-block:clamp(48px,8svh,70px);min-height:100vh;min-height:100dvh;width:100%;max-width:none
+   padding-block:clamp(48px,8svh,70px);min-height:100vh;min-height:var(--game-height,100dvh);width:100%;max-width:none
  }
  .completed .results{width:min(100%,485px);padding:0}
  .results #verdict.ink{margin-inline:auto;max-width:min(100%,420px)}

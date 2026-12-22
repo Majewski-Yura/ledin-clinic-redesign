@@ -12,7 +12,17 @@ for (const item of [...track.children]) {
   repeat.setAttribute('aria-hidden','true');
   track.append(repeat);
 }
+// На первом экране высота следует за окном браузера. Ниже по странице
+// фиксируем её, чтобы скрытие панели Safari не сдвигало остальные разделы.
+let lockedWidth=0;
 function onScroll(){
+  if (scrollY<=0) {
+    if (lockedWidth) game.style.removeProperty('--game-height');
+    lockedWidth=0;
+  } else if (lockedWidth!==game.clientWidth) {
+    lockedWidth=game.clientWidth;
+    game.style.setProperty('--game-height',innerHeight+'px');
+  }
   const show=game.getBoundingClientRect().bottom<=1;
   header.classList.toggle('scrolled',show);
 }
@@ -647,7 +657,20 @@ mountTreeLights(game, options, spots, () => drag);
 // Плавный вход в следующий раздел без перехвата прокрутки и без скрытия контента при отключённом JS.
 function revealSections(){
   if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
-  const blocks=$$('.about-copy > div, .gallery button, .principles li, .section-head, .people .doctor, .guide-content > *, .ask > *, .location > *, footer .wrap');
+  // Кнопки галереи остаются в своей сетке. У каждой фотографии меняется
+  // только прозрачность при первом появлении. Повторный въезд не нужен.
+  const photos=new IntersectionObserver(entries=>{
+    for (const {target,isIntersecting} of entries) {
+      if (!isIntersecting) {
+        target.classList.add('photo-wait');
+        continue;
+      }
+      target.classList.remove('photo-wait');
+      photos.unobserve(target);
+    }
+  },{rootMargin:'24px 0px'});
+  for (const button of galleryPhotos) photos.observe(button);
+  const blocks=$$('.about-copy > div, .principles li, .section-head, .people .doctor, .guide-content > *, .ask > *, .location > *, footer .wrap');
   const playing=new Map();
   const seen=new WeakSet();
   const observer=new IntersectionObserver(entries=>{
@@ -660,7 +683,7 @@ function revealSections(){
       const row=Math.round((fromBottom?box.top:box.bottom)/12);
       const index=rows.get(row)||0;
       rows.set(row,index+1);
-      const photo=target.matches('.gallery button,.scene,.facade,.doctor');
+      const photo=target.matches('.scene,.facade,.doctor');
       const dy=(fromBottom?1:-1)*(photo?38:26);
       const anim=target.animate([
         {opacity:.08,transform:'translateY('+dy+'px) scale('+(photo ? .975 : 1)+')'},
@@ -669,7 +692,7 @@ function revealSections(){
       playing.set(target,anim);
       anim.onfinish=anim.oncancel=()=>playing.delete(target);
     }
-  });
+  },{rootMargin:'48px 0px'});
   for(const target of blocks)observer.observe(target);
   // При переходе к полю ввода или ссылке фокус виден сразу.
   document.addEventListener('focusin',e=>{
