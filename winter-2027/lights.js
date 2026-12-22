@@ -85,7 +85,7 @@ function mountTreeLights(game, options, spots, getDrag) {
   }
 
   // Учитываем object-fit: cover и положение кадра в каждой ориентации.
-  let width,height,scale,ox,oy,ratio,portrait;
+  let width,height,scale,ox,oy,ratio,portrait,bokehScale,bokehTop;
   function layout() {
     const rect = canvas.getBoundingClientRect();
     const img = photo.getBoundingClientRect();
@@ -100,6 +100,11 @@ function mountTreeLights(game, options, spots, getDrag) {
     ox = img.left-rect.left+(img.width-scale*1672)*ax;
     oy = img.top-rect.top+(img.height-scale*941)*ay;
     portrait = img.top-rect.top>1;
+    if(portrait) {
+      const backdrop=getComputedStyle(game);
+      bokehScale=ratio*width*parseFloat(backdrop.backgroundSize)/100/1672;
+      bokehTop=ratio*parseFloat(backdrop.backgroundPositionY);
+    }
     requestDraw();
   }
 
@@ -120,7 +125,7 @@ function mountTreeLights(game, options, spots, getDrag) {
   function background(t) {
     ctx.save();
     // У портретного варианта верхняя часть фона показана отдельным слоем.
-    if (portrait) ctx.setTransform(ratio*width*2.3/1672,0,0,ratio*width*2.3/1672,0,0);
+    if (portrait) ctx.setTransform(bokehScale,0,0,bokehScale,0,bokehTop);
     bokeh.forEach(([x,y,r],i)=>{
       if (portrait && y>270) return;
       const phase = t*(.68+.09*(i%8))+i*2.14;

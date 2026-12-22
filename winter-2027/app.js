@@ -97,13 +97,31 @@ function clearChoice() {
   selected = null;
   selectedPlace = -1;
 }
-function place(key,index) {
+// Вибрация доступна не на всех телефонах. Отказ браузера не прерывает игру.
+function pulse(duration) {
+  if (typeof navigator.vibrate!=='function' || document.hidden) return;
+  try { navigator.vibrate(duration) } catch {}
+}
+function place(key,index,kind) {
   flights.get(key)?.cancel();
   const prev = order.indexOf(key);
   if (prev !== -1) order[prev] = order[index];
   order[index] = key;
   clearChoice();
   renderGame();
+  if (kind==='touch' || kind==='pen') pulse(24);
+  if(!motionPreference.matches) {
+    const flare=document.createElement('span');
+    flare.className='placed-light';
+    flare.setAttribute('aria-hidden','true');
+    spots[index].append(flare);
+    const light=flare.animate([
+      {opacity:0,transform:'scale(.7)'},
+      {opacity:.94,transform:'scale(.98)',offset:.36},
+      {opacity:0,transform:'scale(1.32)'}
+    ],{duration:470,easing:'ease-out'});
+    light.onfinish=light.oncancel=()=>flare.remove();
+  }
 }
 function unhang(index) {
   order[index] = null;
@@ -171,16 +189,16 @@ for (const button of $$('.controls button')) {
     }
   },{passive:false});
 }
-function tap(button) {
+function tap(button,kind) {
   const key = button.dataset.key;
   const index = spots.indexOf(button);
   if (index >= 0) {
-    if (selected) return place(selected,index);
+    if (selected) return place(selected,index,kind);
     if (key) return unhang(index);
     selectedPlace = selectedPlace===index ? -1 : index;
     renderGame(selectedPlace<0 ? '' : 'Выбери игрушку для места № '+(index+1)+'.');
   } else {
-    if (selectedPlace >= 0) return place(key,selectedPlace);
+    if (selectedPlace >= 0) return place(key,selectedPlace,kind);
     if (order.includes(key)) return unhang(order.indexOf(key));
     selected = selected===key ? null : key;
     renderGame(selected ? 'Теперь нажми на нужный круг на ёлке.' : '');
@@ -242,7 +260,14 @@ function move(e) {
     if (sourceIndex>=0) branches[sourceIndex].load('');
     game.classList.add('dragging');
   }
-  const index=nearest(e.clientX,e.clientY);
+  const index=$('.tiles').contains(document.elementFromPoint(e.clientX,e.clientY)) ? -1 : nearest(e.clientX,e.clientY);
+  if(index>=0 && index!==drag.over && (drag.kind==='touch'||drag.kind==='pen')){
+    const now=performance.now();
+    if (drag.lastPulse==null || now-drag.lastPulse>100) {
+      pulse(10);
+      drag.lastPulse=now;
+    }
+  }
   drag.over=index;
   drag.ghost.classList.toggle('caught',index>=0);
   drag.ghost.style.left=e.clientX+'px';
@@ -265,7 +290,7 @@ function stopDrag() {
 let ignoreClickUntil=0;
 function release(e) {
   if (!drag || drag.id!==e.pointerId) return;
-  const {key,ghost,source,x,y} = drag;
+  const {key,ghost,source,x,y,kind} = drag;
   // Проверяем саму точку отпускания, даже если браузер пропустил все pointermove.
   const moved=ghost || Math.hypot(e.clientX-x,e.clientY-y)>=6;
   const target=document.elementFromPoint(e.clientX,e.clientY);
@@ -274,11 +299,11 @@ function release(e) {
   ignoreClickUntil=performance.now()+500;
   stopDrag();
   if (!key || !moved) {
-    if (source.contains(target)) tap(source);
+    if (source.contains(target)) tap(source,kind);
     return;
   }
   if (index>=0) {
-    place(key,index);
+    place(key,index,kind);
     if (!motionPreference.matches) {
       const slot=spots[index];
       const box=slot.getBoundingClientRect();
@@ -292,7 +317,7 @@ function release(e) {
     }
   }
   else if (source.matches('.spot') && overTray) unhang(spots.indexOf(source));
-  else if (source.contains(target) && (!ghost || Math.hypot(e.clientX-x,e.clientY-y)<18)) tap(source);
+  else if (source.contains(target) && (!ghost || Math.hypot(e.clientX-x,e.clientY-y)<18)) tap(source,kind);
   else renderGame('Перетащи игрушку в один из пунктирных кругов.');
 }
 for(const button of [...options,...spots]){
@@ -315,7 +340,7 @@ for(const button of [...options,...spots]){
     // После pointerup браузер может отправить click на исходную кнопку или на саму ветку.
     // Настоящий следующий клик начинается с pointerdown. Клавиатура работает через click.
     if (performance.now()<ignoreClickUntil && (e.isTrusted || e.detail || e.pointerType)) return;
-    tap(button);
+    tap(button,e.pointerType);
   });
 }
 window.addEventListener('pointermove',move,{capture:true,passive:true});
@@ -618,3 +643,40 @@ $('#mail').addEventListener('close', () => {
 });
 
 mountTreeLights(game, options, spots, () => drag);
+
+// Плавный вход в следующий раздел без перехвата прокрутки и без скрытия контента при отключённом JS.
+function revealSections(){
+  if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
+  const blocks=$$('.about-copy > div, .gallery button, .principles li, .section-head, .people .doctor, .guide-content > *, .ask > *, .location > *, footer .wrap');
+  const playing=new Map();
+  const seen=new WeakSet();
+  const observer=new IntersectionObserver(entries=>{
+    const rows=new Map();
+    for (const {target, isIntersecting, boundingClientRect:box} of entries) {
+      const first=!seen.has(target);
+      seen.add(target);
+      if(first || !isIntersecting || motionPreference.matches || playing.has(target) || target.matches(':focus-within')) continue;
+      const fromBottom=box.top+box.height/2>innerHeight/2;
+      const row=Math.round((fromBottom?box.top:box.bottom)/12);
+      const index=rows.get(row)||0;
+      rows.set(row,index+1);
+      const photo=target.matches('.gallery button,.scene,.facade,.doctor');
+      const dy=(fromBottom?1:-1)*(photo?38:26);
+      const anim=target.animate([
+        {opacity:.08,transform:'translateY('+dy+'px) scale('+(photo ? .975 : 1)+')'},
+        {opacity:1,transform:'none'}
+      ],{duration:photo?740:620,delay:Math.min(index,3)*80,easing:'cubic-bezier(.2,.72,.22,1)',fill:'backwards'});
+      playing.set(target,anim);
+      anim.onfinish=anim.oncancel=()=>playing.delete(target);
+    }
+  });
+  for(const target of blocks)observer.observe(target);
+  // При переходе к полю ввода или ссылке фокус виден сразу.
+  document.addEventListener('focusin',e=>{
+    for(const [el,anim] of playing)if(el.contains(e.target))anim.cancel();
+  });
+  motionPreference.addEventListener?.('change',()=>{
+    if (motionPreference.matches) for (const anim of playing.values())anim.cancel();
+  });
+}
+revealSections();

@@ -356,9 +356,9 @@ dialog .pill{width:100%;margin-top:12px}
 @media(max-width:740px){
  .hero{--slot:clamp(60px,min(21vw,11.5svh),101px);min-height:0;padding:0;display:block}
  .hero .wrap{width:auto;margin:0}
- .hero{background-position:left top;background-size:230% auto}
- .backdrop{top:16%;height:84%;object-position:60% center;mask-image:linear-gradient(170deg,transparent 1%,#000 25%);-webkit-mask-image:linear-gradient(170deg,transparent 1%,#000 25%)}
- .hero:before{background:linear-gradient(180deg,#10140e77 0%,#0c110fb4 19%,#0d141168 34%,transparent 49%,transparent 63%,#0e160eaa 78%,#0a130ef7 100%)}
+ .hero{background-position:left -13.5vw;background-size:280% auto}
+ .backdrop{top:16%;height:84%;object-position:60% center;mask-image:linear-gradient(180deg,transparent,#000 24%);-webkit-mask-image:linear-gradient(180deg,transparent,#000 24%)}
+ .hero:before{background:linear-gradient(transparent 63%,#0e100e99 78%,#100e0bf2 100%)}
  .panel{display:flex;flex-direction:column;padding:clamp(63px,9svh,90px) var(--pad) max(32px,env(safe-area-inset-bottom));width:100%;min-width:0;min-height:100vh;min-height:100dvh;scroll-margin:0}
  .project{top:8px;width:clamp(41px,12.25vw,50px)}
  .project text{font-size:12px}
@@ -385,7 +385,7 @@ dialog .pill{width:100%;margin-top:12px}
  .tip{font-size:12px;text-align:center;width:100%;margin-top:8px}
  .completed .branches{display:none}
  .hero.completed{min-height:100vh;min-height:100dvh}
- .hero.completed:before{background:linear-gradient(90deg,#0b170ee6,#12200e72)}
+ .hero.completed:before{background:linear-gradient(transparent 32%,#100d0659 60%,#0a0d099c)}
  .results h2{font-size:clamp(31px,8.6vw,50px)}
  .result-actions{flex-direction:column}
  .result-actions .pill{width:100%}
@@ -467,7 +467,7 @@ dialog .pill{width:100%;margin-top:12px}
  .menu{display:grid;place-items:center;width:41px;height:41px;margin-left:auto}
  .hero,.hero.completed{--slot:clamp(54px,17svh,91px);padding:0;min-height:100vh;min-height:100dvh;display:grid;align-items:center}
  .hero .wrap{width:auto;margin:0 var(--pad)}
- .hero:before,.hero.completed:before{background:linear-gradient(90deg,#0d130fc4,#141a11ad 40%,transparent 72%)}
+ .hero:before,.hero.completed:before{background:linear-gradient(transparent 46%,#100e0d66)}
  .backdrop{mask-image:none;-webkit-mask-image:none;top:0;height:100%;object-position:50% 18%}
  .choices{text-align:center}
  #question{margin-inline:auto}
@@ -549,7 +549,6 @@ dialog .pill{width:100%;margin-top:12px}
   .spot[data-place="2"]{top:56%}
   .spot[data-place="3"]{top:80%}
   .hero .intro{margin-top:6px}
-  .hero:before{background:linear-gradient(180deg,#0d130eb8 0%,#0c110fba 32%,transparent 52%,transparent 61%,#0e160ead 78%,#0a130ef7 100%)}
 }
 @media(max-height:380px) and (min-width:550px) and (orientation:landscape){
   .hero .ink{max-width:60svh}
@@ -582,10 +581,11 @@ dialog .pill{width:100%;margin-top:12px}
 @keyframes show-controls{from{transform:translateY(90px);opacity:0}to{transform:none;opacity:1}}
 @keyframes arrive{from{translate:clamp(120px,24vw,400px) 0;opacity:0}to{translate:0 0;opacity:1}}
 @keyframes lit{from{opacity:0}to{opacity:1}}
-@media(max-width:740px) and (orientation:portrait){
- .hero:after{height:100%;background:linear-gradient(#0d100c96,#0c100b00 26%);transition:background-color .75s}
- .preparing .hero:after,.hero.opening:after{background-color:#07100a88}
-
+@media(max-width:740px),(max-height:560px) and (orientation:landscape){
+ .hero:after,.project:before{content:none}
+ .game-logo img{filter:grayscale(1) brightness(5) drop-shadow(0 1px 2px #241706cc)}
+ .hero .intro,.again{text-shadow:0 1px 4px #1f1409,0 0 7px #170d04}
+ .hero .ink{filter:drop-shadow(0 1px 3px #211204) drop-shadow(0 0 6px #24160777)}
 }
 
 /* Результат всегда в центре видимой части экрана. */
@@ -599,6 +599,7 @@ dialog .pill{width:100%;margin-top:12px}
  #verdict .script-row>g{transform:translateX(var(--line-offset,0px))}
  .results .intro{text-align:center}
  .results .ranking{margin-inline:auto}
+ .results .ranking li:not(.you){background:#221d1894}
  .hero.completed .branches{display:none}
 }
 @media(max-width:740px) and (max-height:650px){
@@ -611,10 +612,13 @@ dialog .pill{width:100%;margin-top:12px}
 @media(min-width:550px) and (max-height:560px) and (orientation:landscape){
  .hero.completed{display:block}
  .hero.completed .panel{padding-block:12px}
- .hero.completed:before{background:#0f100886}
  .results #verdict.ink{max-width:min(100%,69svh)}
  .completed .ranking{margin-block:8px;gap:5px}
  .completed .ranking li{padding-block:3px}
  .completed .ranking .toy{width:clamp(29px,9svh,48px)}
  .completed .result-actions{margin-top:9px}
+}
+.placed-light{
+ position:absolute;inset:-4%;border:1px solid #ffe5a9;border-radius:50%;
+ box-shadow:0 0 15px #ffd97e9e,inset 0 0 16px #ffdf8e88;pointer-events:none;opacity:0
 }
