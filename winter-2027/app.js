@@ -387,7 +387,7 @@ function startWhenReady(){
     else setTimeout(()=>loader.remove(),520);
   }
   if(noIntro) return start();
-  const fontReady=Promise.all(['74px "Great Vibes"','16px Montserrat','32px "Tenor Sans"'].map(name=>document.fonts.load(name,'Ледин Клиника')));
+  const fontReady=Promise.all(['16px Montserrat','32px "Tenor Sans"'].map(name=>document.fonts.load(name,'Ледин Клиника')));
   const toys=new Image();
   toys.src=getComputedStyle($('.option .toy')).backgroundImage.slice(5,-2);
   const ready=Promise.allSettled([fontReady,$('.backdrop').decode(),toys.decode(),$('.game-logo img').decode()]);
