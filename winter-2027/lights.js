@@ -52,9 +52,10 @@ function mountTreeLights(game, options, spots, getDrag) {
 
   const atlas = new Image();
   const textures = new Map();
-  atlas.onload = () => {
+  function prepareToys(attempt=0) {
     const unit = atlas.naturalWidth/3;
-    options.forEach((button,i) => {
+    for (const [i,button] of options.entries()) {
+      if (textures.has(button.dataset.key)) continue;
       const tex = document.createElement('canvas');
       tex.width = tex.height = 96;
       const g = tex.getContext('2d');
@@ -79,12 +80,22 @@ function mountTreeLights(game, options, spots, getDrag) {
       try {
         texture.pixels=new Uint32Array(g.getImageData(0,0,96,96).data.buffer);
         texture.litPixels=new Uint32Array(rim.getImageData(0,0,112,112).data.buffer);
+        // WebKit иногда отдаёт прозрачный кадр сразу после загрузки WebP.
+        // Не запоминаем его, повторяем отрисовку только для недостающих иконок.
+        if (!texture.pixels.some(Boolean) || !texture.litPixels.some(Boolean)) continue;
       } catch (error) {
         if (error.name!=='SecurityError') throw error;
       }
       textures.set(button.dataset.key,texture);
-    });
+    }
+    if (textures.size<options.length && attempt<5) {
+      setTimeout(()=>prepareToys(attempt+1),80*2**attempt);
+    }
     requestDraw();
+  }
+  atlas.onload = async () => {
+    await atlas.decode().catch(()=>{});
+    prepareToys();
   };
   atlas.src = document.getElementById('toy-atlas').href;
 
