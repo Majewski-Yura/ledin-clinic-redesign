@@ -13,7 +13,7 @@
     },{once:true});
   </script>
   <style>
-    .preparing #game .wrap{visibility:hidden;opacity:0}
+    .preparing :is(header,main,footer){visibility:hidden}
     html.preparing{background:#38220e}
     #winter-loader{
       position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
@@ -24,23 +24,36 @@
       background:url('assets/tree.webp') 92% center/cover no-repeat;filter:blur(7px)
     }
     #winter-loader .orbit{position:relative;width:min(80vw,69svh,380px);aspect-ratio:1}
-    #winter-loader svg{
-      position:absolute;width:100%;height:100%;inset:0;overflow:visible;
-      fill:currentColor;stroke:none;animation:orbit 13s linear infinite
+    #winter-loader .rotor{
+      position:absolute;inset:0;will-change:transform;animation:orbit 13s linear infinite
     }
-    #winter-loader text{font:600 15px Montserrat,Arial,sans-serif;letter-spacing:0;paint-order:stroke;stroke:#26180999;stroke-width:2px;text-shadow:0 1px 4px #130e04}
+    #winter-loader svg{display:block;width:100%;height:100%;overflow:visible;fill:currentColor;stroke:none}
+    #winter-loader text{font:600 15px Montserrat,Arial,sans-serif;letter-spacing:0;paint-order:stroke;stroke:#26180999;stroke-width:2.5px}
     #winter-loader .bauble{
       position:absolute;width:64%;left:18%;top:15.33%;transform-origin:51.56% 6.5%;
-      filter:drop-shadow(0 10px 14px #18090480);animation:bauble-sway 3.4s ease-in-out infinite
+      animation:bauble-sway 3.4s ease-in-out infinite
+    }
+    #winter-loader .bauble:before{
+      content:"";position:absolute;inset:17.5% 7% 3%;border-radius:50%;
+      box-shadow:0 10px 14px #18090480
     }
     #winter-loader .bauble img{display:block;width:100%;height:auto}
-    #winter-loader .bauble .glass-orbit{
-      animation:none;pointer-events:none;mix-blend-mode:screen;
-      color:#ffcd91;filter:blur(.34px);opacity:.6;
+    /* Проекция стекла меняет наклон при покачивании. Оба круга вращает браузер. */
+    #winter-loader .glass{
+      position:absolute;inset:0;pointer-events:none;
+      color:#ffcd91;mix-blend-mode:screen;opacity:.6;
       --sheen:linear-gradient(138deg,#0008 22%,#000 34%,#0007 52%,#000 72%,#0006 88%);
       -webkit-mask-image:var(--sheen);mask-image:var(--sheen)
     }
-    #winter-loader .glass-orbit text{stroke:none;text-shadow:0 0 5px #ff873b}
+    #winter-loader .glass-plane{
+      position:absolute;top:12.35%;width:100%;aspect-ratio:1;
+      animation:glass-sway 3.4s ease-in-out infinite
+    }
+    @keyframes glass-sway{
+      0%,100%{transform:translateX(.85%) rotate(5deg)}
+      50%{transform:translateX(-.85%) rotate(-5deg)}
+    }
+    #winter-loader .glass-orbit text{stroke:#ff873b55;stroke-width:.85px}
     #winter-loader .bauble:after{
       content:"";position:absolute;width:30%;aspect-ratio:1;left:12%;top:30%;
       background:radial-gradient(ellipse 5% 50%,#fff 6%,#ffe5b788 42%,transparent),
@@ -59,7 +72,7 @@
     #winter-loader .orbit{transition:transform .48s ease}
     html:not(.preparing) #winter-loader{opacity:0;pointer-events:none}
     html:not(.preparing) #winter-loader .orbit{transform:scale(.87)}
-    @keyframes orbit{to{transform:rotate(360deg)}}
+    @keyframes orbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
     @media (prefers-reduced-motion:reduce){#winter-loader *,#winter-loader .bauble:after{animation:none!important;transition:none!important}}
   </style>
   <link rel="preload" href="assets/bauble.webp" as="image" fetchpriority="high">
@@ -73,17 +86,25 @@
   <script defer src="lights.js?v=foil-11"></script>
   <script defer src="branches.js?v=foil-11"></script>
   <script defer src="lettering.js?v=foil-11"></script>
-  <script defer src="app.js?v=foil-11"></script>
+  <script defer src="app.js?v=spin-1"></script>
 </head>
 <body>
   <div id="winter-loader" role="status" aria-label="Загружается новогодний проект Ледин Клиники">
     <div class="orbit" aria-hidden="true">
-      <svg viewBox="0 0 320 320" aria-label="Новогодний проект Ледин Клиники">
-        <path d="M160 268Q161 278 170 279Q161 280 160 290Q159 280 150 279Q159 278 160 268"/>
-      </svg>
-      <div class="bauble">
+      <div class="rotor">
+        <svg viewBox="0 0 320 320" aria-label="Новогодний проект Ледин Клиники">
+          <path d="M160 268Q161 278 170 279Q161 280 160 290Q159 280 150 279Q159 278 160 268"/>
+        </svg>
+      </div>
+      <div class="bauble" style="visibility:hidden">
         <img src="assets/bauble.webp" width="576" height="624" fetchpriority="high" alt="">
-        <svg class="glass-orbit" viewBox="0 0 576 624" aria-hidden="true"></svg>
+        <div class="glass" aria-hidden="true">
+          <div class="glass-plane">
+            <div class="rotor">
+              <svg class="glass-orbit" viewBox="0 0 320 320"></svg>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -105,56 +126,31 @@
       ring.append(node);
     });
   }
-  writeOrbit(document.querySelector('#winter-loader svg'),160,126);
-  document.getElementById('winter-loader').dataset.start=performance.now();
-  (function reflectOrbit(){
-    const ball=document.querySelector('#winter-loader .bauble');
-    if(!ball || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const img=ball.querySelector('img');
-    if(!img.complete){
-      img.addEventListener('load',reflectOrbit,{once:true});
-      return;
-    }
-    if(!img.naturalWidth)return;
-
-    const ring=ball.previousElementSibling;
-    const glass=ball.querySelector('.glass-orbit');
-    // Пересчёт координат надписи в пиксели фотографии шара (576 × 624).
-    const unit=576/(ring.viewBox.baseVal.width*.64);
-    const radius=248;
-    const glyphs=Array.from(ring.children,source=>{
-      const star=source.localName==='path';
-      const angle=star ? Math.PI : source.transform.baseVal.getItem(0).angle*Math.PI/180;
-      const y=star ? 279 : 28.5;
+  (function startOrbit(){
+    const loader=document.getElementById('winter-loader');
+    const ring=loader.querySelector('.orbit > .rotor svg');
+    const glass=loader.querySelector('.glass-orbit');
+    loader.dataset.start=performance.now();
+    writeOrbit(ring,160,126);
+    // Переворачиваем и сжимаем буквы по радиусу один раз при создании отражения.
+    for(const source of ring.children){
       const node=source.cloneNode(true);
-      glass.append(node);
-      return {node,angle,y,distance:Math.abs(160-y)*unit};
-    });
-
-    function draw(){
-      if(!ball.isConnected)return;
-      const spin=new DOMMatrixReadOnly(getComputedStyle(ring).transform);
-      const sway=new DOMMatrixReadOnly(getComputedStyle(ball).transform);
-      const turn=Math.atan2(spin.b,spin.a)-Math.atan2(sway.b,sway.a);
-      // Подвес (297,41), центр надписи (288,312), центр стекла (288,357).
-      const dx=9*(1-sway.a)+271*sway.b;
-      const dy=271*sway.a+9*sway.b-316;
-      for(const {node,angle,y,distance} of glyphs){
-        const x=dx+Math.sin(angle+turn)*distance;
-        const z=dy-Math.cos(angle+turn)*distance;
-        const d=Math.hypot(x,z);
-        // Выпуклое зеркало отражает буквы по радиусу и сжимает их у кромки.
-        const t=radius/d;
-        const r=Math.min(.94,(Math.sqrt(8+t*t)+t)/4);
-        const width=r*t*unit;
-        const height=1.28-(r-.88)*4;
-        const a=x/d,b=z/d;
-        const matrix=[-b*width,a*width,a*height,b*height,288+a*r*radius,357+b*r*radius];
-        node.setAttribute('transform','matrix('+matrix.join(' ')+') translate(-160 '+(-y)+')');
+      if(source.localName==='path'){
+        node.setAttribute('transform','translate(160 285) scale(1 -.65) translate(-160 -279)');
+      }else{
+        node.setAttribute('transform',source.getAttribute('transform')+' translate(160 37) scale(1 -.72) translate(-160 -28.5)');
       }
-      requestAnimationFrame(draw);
+      glass.append(node);
     }
-    draw();
+    const img=loader.querySelector('img');
+    const show=()=>img.parentElement.style.removeProperty('visibility');
+    if(img.complete && img.naturalWidth)show();
+    else img.addEventListener('load',show,{once:true});
+    // Запускаем обе окружности от одной точки времени до инициализации игры.
+    if(loader.getAnimations && document.timeline.currentTime!==null){
+      const start=document.timeline.currentTime;
+      for(const animation of loader.getAnimations({subtree:true}))animation.startTime=start;
+    }
   })();
   </script>
   <link rel="stylesheet" href="style.css?v=bauble-12">

@@ -223,7 +223,7 @@ function tap(button,kind) {
 
 // Лёгкий толчок за край. Точка подвеса остаётся на месте.
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-const branches=spots.map((spot,i)=>makeBranch(spot,i,motionPreference));
+const branches=[];
 const swings = new WeakMap();
 let previousX;
 function swing(e) {
@@ -372,7 +372,6 @@ document.addEventListener('keydown',e=>{
     stopDrag();clearChoice();renderGame();
   }
 });
-renderGame();
 const questionLines=['Кто у тебя первый','в списке на 2027?'];
 const question=$('#question');
 function beginGame() {
@@ -418,16 +417,32 @@ function startWhenReady(){
   window.winterStarted=true;
   const loader=$('#winter-loader');
   const noIntro=motionPreference.matches || (location.hash && location.hash!=='#game');
+  // Хвою готовим по одной ветке за кадр после первого показа загрузчика.
+  const builds=spots.map((spot,i)=>()=>{ branches[i]=makeBranch(spot,i,motionPreference); });
+  const fir=$('.guide-fir');
+  if(fir)builds.push(()=>fir.append(makeBranch(fir,1,motionPreference).element));
+  function buildNext(){
+    if(!builds.length)return;
+    const build=builds.shift();
+    build();
+    if(builds.length)requestAnimationFrame(buildNext);
+  }
   let started=false;
   function start(){
     if(started)return;
     started=true;
+    // При пропуске заставки сразу завершаем оставшиеся ветки.
+    for(const build of builds)build();
+    builds.length=0;
+    renderGame();
     beginGame();
     document.documentElement.classList.remove('preparing');
+    mountTreeLights(game, options, spots, () => drag);
     if(noIntro) loader.remove();
     else setTimeout(()=>loader.remove(),520);
   }
   if(noIntro) return start();
+  requestAnimationFrame(()=>requestAnimationFrame(buildNext));
   const fontReady=Promise.all(['16px Montserrat','32px "Tenor Sans"'].map(name=>document.fonts.load(name,'Ледин Клиника')));
   const toys=new Image();
   toys.src=$('#toy-atlas').href;
@@ -834,8 +849,6 @@ $('#mail').addEventListener('close', () => {
   $('#letter').textContent = '';
   $('#open-mail').removeAttribute('href');
 });
-
-mountTreeLights(game, options, spots, () => drag);
 
 // Наблюдаем за неподвижными контейнерами. Движение внутри них не меняет
 // положение соседних блоков или границы, при пересечении которых они появляются.
