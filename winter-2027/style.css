@@ -7,7 +7,7 @@
   scroll-padding-top:120px;-webkit-font-smoothing:antialiased
 }
 @media(prefers-reduced-motion:no-preference){
-  :root:has(a[href^="#"]:is(:focus,:active)){scroll-behavior:smooth}
+  :root:has(a[href^="#"]:is(:focus,:active),#guide:target){scroll-behavior:smooth}
 }
 *{box-sizing:border-box}
 body,h1,h2,h3,p,button,ul,ol,figure,dl,dd{margin:0;padding:0}
@@ -82,6 +82,51 @@ nav>a:after{content:'';display:block;position:absolute;bottom:0;width:100%;heigh
 .project-orbit{transform-origin:center;animation:orbit 25s linear infinite}
 .project text{fill:#fff7e2;font:600 11.5px var(--sans);letter-spacing:0}
 .project-star{filter:drop-shadow(0 0 6px #ffb742a3)}
+
+/* Ссылка на памятку висит над игрой и не занимает места на ветках. */
+.guide-link{
+ --orb:clamp(48px,3.7vw,64px);
+ position:absolute;z-index:2;left:50%;translate:-50% -50%;top:calc(clamp(26px,4.5svh,64px) + 24px);
+ display:flex;align-items:center;min-height:44px;gap:13px;white-space:nowrap;border-radius:99px;
+ color:#ffebc4;font-size:clamp(12px,.86vw,15px);line-height:1.35;
+ text-shadow:0 1px 4px #231005;touch-action:manipulation
+}
+.guide-link:before{
+ content:"";position:absolute;inset:0;z-index:-1;border:1px solid #ffdf9c70;border-radius:inherit;
+ background:linear-gradient(95deg,#310605b3,#2b170ddb);box-shadow:0 3px 16px #0b080438;
+ transition:border-color .25s,box-shadow .25s
+}
+.guide-link span{padding:9px 22px 9px 0}
+.guide-link strong{display:block;color:#fff9ee;font-weight:600;font-size:1.33em}
+.guide-ornament{
+ display:block;flex:none;width:var(--orb);height:var(--orb);margin-left:4px;
+ overflow:visible;filter:drop-shadow(0 2px 4px #1e090580);transform-origin:50% -15%
+}
+.guide-link:is(:focus-visible,:hover):before{border-color:#ffda92;box-shadow:0 0 16px #ffc76540}
+.guide-link:is(:focus-visible,:hover) .guide-ornament{animation:guide-swing .85s ease-in-out}
+@keyframes guide-swing{25%{transform:rotate(9deg)}62%{transform:rotate(-5deg)}85%{transform:rotate(2deg)}}
+@media(max-width:900px),(max-height:560px){
+ .guide-link{top:40px;--orb:44px;gap:9px;font-size:11px}
+}
+@media(max-width:740px),(max-height:560px) and (orientation:landscape){
+ .guide-link{
+  top:30px;left:calc(50% + 7px);--orb:clamp(30px,8.8vw,36px);gap:clamp(5px,1.6vw,8px);
+  font-size:clamp(9px,2.72vw,11px);letter-spacing:-.012em
+ }
+ .guide-link:before{inset:2px 0}
+ .guide-link span{padding:5px 1.15em 5px 0}
+ .guide-link strong{font-size:1.28em}
+ .guide-ornament{margin-left:3px}
+ .hero.compact .guide-link{top:26px;--orb:32px}
+}
+@media(max-width:350px){
+ .hero .guide-link{left:calc(50% + 10px);--orb:28px}
+ .guide-link span{padding-right:7px}
+}
+@media(min-width:550px) and (max-height:560px) and (orientation:landscape){
+ .hero.completed .guide-link{display:none}
+}
+
 h1{font-size:clamp(48px,4.26vw,76px);line-height:1.08;letter-spacing:-.035em;white-space:nowrap;margin-left:-.04em;text-shadow:0 2px 10px #080c0844}
 .hero em{color:#ede5d8}
 .intro{font-size:clamp(16px,1.18vw,20px);margin:clamp(18px,1.65vw,30px) 0 clamp(20px,2.1vw,35px);line-height:1.6;color:#faf7f0}
@@ -201,6 +246,7 @@ dialog[open],.choices{animation:appear .3s ease-out}
 .portrait-box[data-doctor="krasilnikova"]{--size:1.09;--dy:-12%}
 .portrait-box[data-doctor="sharova"]{--size:1.15;--dy:-14.5%}
 .guide-content{background:var(--cream)}
+.guide-copy{scroll-margin-top:clamp(20px,50svh - 284px,220px)}
 .guide-copy p,.ask p{margin-top:30px;max-width:30em}
 .scene{position:relative;container-type:inline-size;border-radius:22px;overflow:hidden}
 .scene img{width:100%}
@@ -614,9 +660,9 @@ dialog .pill{width:100%;margin-top:12px}
  .hero:after{height:100%;background:linear-gradient(#0d100c66,transparent 23%);transition:background-color .96s}
  .preparing .hero:after,.hero.opening:after{background-color:#05090591}
  .opening #question{transform:translate(var(--title-x),var(--title-y)) scale(var(--title-scale));filter:drop-shadow(0 2px 9px #081008)}
- .opening :is(.project,.intro,.play,.spot){visibility:hidden}
+ .opening :is(.project,.guide-link,.intro,.play,.spot){visibility:hidden}
  .unfold #question{animation:raise-title 1s cubic-bezier(.65,.03,.23,1) both}
- .unfold .project{animation:lit .66s .3s ease-out both}
+ .unfold :is(.project,.guide-link){animation:lit .66s .3s ease-out both}
  .unfold .choices .intro{animation:show-controls .62s .35s cubic-bezier(.2,.76,.22,1) both}
  .unfold .play{animation:show-controls .72s .34s cubic-bezier(.16,.82,.24,1) both}
  .unfold .spot{--wait:.08s}
@@ -665,6 +711,13 @@ dialog .pill{width:100%;margin-top:12px}
  .completed .ranking li{padding-block:3px}
  .completed .ranking .toy{width:clamp(29px,9svh,48px)}
  .completed .result-actions{margin-top:9px}
+}
+@media(min-width:550px) and (max-height:460px) and (orientation:landscape){
+ .guide-copy{scroll-margin-top:14px}
+ .guide-copy .eyebrow{margin-bottom:12px}
+ .guide-copy h2{font-size:clamp(24px,7svh,32px)}
+ .guide-copy p{margin-top:12px;font-size:15px}
+ .guide-copy .pill{margin:16px 0 8px;padding-block:13px}
 }
 .placed-light{
  position:absolute;inset:-4%;border:1px solid #ffe5a9;border-radius:50%;

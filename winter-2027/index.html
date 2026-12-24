@@ -20,25 +20,47 @@
       color:#fff3d5;isolation:isolate;background:#38220e;transition:opacity .48s ease
     }
     #winter-loader:before{
-      content:"";position:absolute;inset:-6px;z-index:-1;
-      background:url('assets/tree.webp') 72% center/cover no-repeat;filter:blur(2.5px)
+      content:"";position:absolute;inset:-18px;z-index:-1;
+      background:url('assets/tree.webp') 92% center/cover no-repeat;filter:blur(7px)
     }
     #winter-loader .orbit{position:relative;width:min(80vw,69svh,380px);aspect-ratio:1}
-    #winter-loader svg,#winter-loader canvas{position:absolute;width:100%;height:100%;inset:0}
-    #winter-loader svg{overflow:visible;fill:currentColor;stroke:none;animation:orbit 13s linear infinite}
+    #winter-loader svg{
+      position:absolute;width:100%;height:100%;inset:0;overflow:visible;
+      fill:currentColor;stroke:none;animation:orbit 13s linear infinite
+    }
     #winter-loader text{font:600 15px Montserrat,Arial,sans-serif;letter-spacing:0;paint-order:stroke;stroke:#26180999;stroke-width:2px;text-shadow:0 1px 4px #130e04}
-    #winter-loader canvas{width:68%;height:68%;inset:16%}
+    #winter-loader .bauble{
+      position:absolute;width:64%;left:18%;top:15.33%;transform-origin:51.56% 6.5%;
+      filter:drop-shadow(0 10px 14px #18090480);animation:bauble-sway 3.4s ease-in-out infinite
+    }
+    #winter-loader .bauble img{display:block;width:100%;height:auto}
+    #winter-loader .bauble:after{
+      content:"";position:absolute;width:30%;aspect-ratio:1;left:12%;top:30%;
+      background:radial-gradient(ellipse 5% 50%,#fff 6%,#ffe5b788 42%,transparent),
+        radial-gradient(ellipse 50% 5%,#fff 6%,#ffe5b788 42%,transparent),
+        radial-gradient(closest-side,#fffce9 3%,#ffd39066 32%,transparent);
+      animation:bauble-glint 2.3s ease-in-out infinite
+    }
+    @keyframes bauble-sway{
+      0%,100%{transform:rotate(-5deg)}
+      50%{transform:rotate(5deg)}
+    }
+    @keyframes bauble-glint{
+      0%,65%,100%{opacity:0;transform:scale(.4) rotate(-12deg)}
+      31%{opacity:1;transform:scale(1) rotate(15deg)}
+    }
     #winter-loader .orbit{transition:transform .48s ease}
     html:not(.preparing) #winter-loader{opacity:0;pointer-events:none}
     html:not(.preparing) #winter-loader .orbit{transform:scale(.87)}
     @keyframes orbit{to{transform:rotate(360deg)}}
-    @media (prefers-reduced-motion:reduce){#winter-loader *{animation:none!important;transition:none!important}}
+    @media (prefers-reduced-motion:reduce){#winter-loader *,#winter-loader .bauble:after{animation:none!important;transition:none!important}}
   </style>
+  <link rel="preload" href="assets/bauble.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/fonts/greatvibes.woff" as="font" type="font/woff" crossorigin>
   <link rel="icon" href="assets/logo.svg">
   <link rel="preload" href="assets/fonts/tenor.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="style.css?v=foil-11" as="style">
+  <link rel="preload" href="style.css?v=bauble-12" as="style">
   <link id="toy-atlas" rel="preload" href="assets/toys.webp" as="image">
   <script defer src="settings.js"></script>
   <script defer src="lights.js?v=foil-11"></script>
@@ -52,7 +74,9 @@
       <svg viewBox="0 0 320 320" aria-label="Новогодний проект Ледин Клиники">
         <path d="M160 268Q161 278 170 279Q161 280 160 290Q159 280 150 279Q159 278 160 268"/>
       </svg>
-      <canvas width="560" height="560"></canvas>
+      <div class="bauble">
+        <img src="assets/bauble.webp" width="576" height="624" fetchpriority="high" alt="">
+      </div>
     </div>
   </div>
   <script>
@@ -74,113 +98,9 @@
     });
   }
   writeOrbit(document.querySelector('#winter-loader svg'),160,126);
-  // Жестяная юла. Орнамент движется по поверхности вращения, свет остаётся на месте.
-  (()=>{
-    const loader=document.getElementById('winter-loader');
-    const start=performance.now();
-    loader.dataset.start=start;
-    const ctx=loader.querySelector('canvas').getContext('2d');
-    if(!ctx) return;
-    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    const pi=Math.PI;
-    function paint(now){
-      if(!loader.isConnected)return;
-      const t=(now-start)/1000;
-      const angle=6.7*t+.13*Math.sin(5*t);
-      const pitch=.165+.056*Math.sin(t*5.4);
-      ctx.setTransform(2.5,0,0,2.5,280,260);
-      ctx.clearRect(-112,-104,224,224);
-      function oval(x,y,w,h,color){
-        ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,2*pi);ctx.fillStyle=color;ctx.fill();
-      }
-      function sheen(w,colors){
-        const gradient=ctx.createLinearGradient(-w,0,w,0);
-        colors.forEach((c,i)=>gradient.addColorStop(i/(colors.length-1),c));
-        return gradient;
-      }
-      const brass=['#7d3d0b','#e2a547','#fff8bf','#d08d20','#94510a','#d99530','#81431a','#ffe398','#9c632b'];
-      const cherry=['#581210','#aa0812','#f02924','#be0a12','#8c0711','#5b060e','#a51013','#620912'];
-      const pine=['#082522','#0a554b','#39a38d','#136558','#063730','#092e24','#126450','#05281e'];
-      const ivory=['#987040','#eed8a6','#fff8d3','#fff2bf','#c89958','#ffe9ad','#986e3a'];
-      const silver=['#83542c','#fffbdc','#a0774b','#ffeec7','#634020'];
-      const ground=ctx.createRadialGradient(0,95,0,0,95,74);
-      ground.addColorStop(0,'#080902d8');ground.addColorStop(1,'#08090200');
-      oval(0,95,74,6,ground);
-      ctx.save();
-      ctx.translate(0,94);
-      ctx.rotate(.075*Math.cos(t*5.4));
-      ctx.translate(0,-94);
-      function ring(r,y,s,h,palette){
-        ctx.beginPath();
-        ctx.ellipse(0,y,r,pitch*r,0,pi,0,true);
-        ctx.lineTo(s,h);
-        ctx.ellipse(0,h,s,pitch*s,0,0,pi);
-        ctx.closePath();
-        ctx.fillStyle=sheen(Math.max(r,s),palette);
-        ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.8;ctx.stroke();
-      }
-      // Узор проецируется на переднюю половину каждого пояса.
-      function point(theta,r,y){
-        return [r*Math.sin(theta),y+pitch*r*Math.cos(theta)];
-      }
-      function pattern(n,r,y,h,width,star,color) {
-        for(let i=0;i<n;i++){
-          const a=angle+i*2*pi/n;
-          if(Math.cos(a)<.04)continue;
-          const count=star?10:4;
-          ctx.beginPath();
-          for(let j=0;j<count;j++){
-            const b=j*2*pi/count, radius=star && j%2 ? .43 : 1;
-            const v=-Math.cos(b)*h*radius;
-            ctx.lineTo(...point(a+Math.sin(b)*width*radius,r+v*(star ? .84 : -.93),y+v));
-          }
-          ctx.closePath();ctx.fillStyle=color;ctx.fill();
-        }
-      }
-      ring(2,94,7,83,silver);
-      ring(7,83,15,78,brass);
-      ring(15,78,38,61,cherry);
-      ring(38,61,43,57,ivory);
-      ring(43,57,61,41,pine);
-      pattern(24,52,49,5,.08,false,sheen(54,brass));
-      ring(61,41,65,37,brass);
-      ring(65,37,74,27,cherry);
-      ring(74,27,78,20,pine);
-      ring(78,20,80,17,brass);
-      ring(80,17,81,14,ivory);
-      ring(81,14,78,11,brass);
-      ring(78,11,75,4,cherry);
-      ring(75,4,72,0,ivory);
-      ring(72,0,52,-23,cherry);
-      pattern(14,62,-11,9,.156,true,sheen(71,ivory));
-      ring(52,-23,48,-26,brass);
-      ring(48,-26,41,-30,pine);
-      ring(41,-30,36,-33,ivory);
-      ring(36,-33,26,-37,cherry);
-      ring(26,-37,17,-41,brass);
-      ring(17,-41,14,-46,pine);
-      oval(0,-46,14,pitch*14,sheen(14,brass));
-      ring(10,-46,8,-50,brass);
-      ctx.fillStyle=sheen(4,silver);ctx.fillRect(-4,-84,8,34);
-      for(let i=0;i<6;i++){
-        const y=-84+i*5+(angle%pi);
-        ctx.beginPath();ctx.moveTo(-4,y+4);ctx.lineTo(4,y);
-        ctx.lineWidth=1.6;ctx.strokeStyle='#523519ac';ctx.stroke();
-      }
-      ring(7,-78,10,-81,brass);
-      const grip=ctx.createRadialGradient(-7,-93,1,-1,-88,19);
-      ['#fff4c8','#f04e34','#c50c10','#80030c','#43050a'].forEach((c,i)=>grip.addColorStop(i/4,c));
-      oval(0,-88,16,11,grip);oval(-5,-94,4,1.1,'#fff6ccbe');
-      const shine=ctx.createRadialGradient(-31,-8,0,-31,-8,24);
-      shine.addColorStop(0,'#fffceba8');shine.addColorStop(.38,'#ffe5be40');shine.addColorStop(1,'#fff5c000');
-      oval(-31,-8,24,20,shine);
-      ctx.restore();
-      if(!reduce.matches)requestAnimationFrame(paint);
-    }
-    paint(start);
-  })();
+  document.getElementById('winter-loader').dataset.start=performance.now();
   </script>
-  <link rel="stylesheet" href="style.css?v=foil-11">
+  <link rel="stylesheet" href="style.css?v=bauble-12">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
@@ -223,6 +143,28 @@
             <path class="project-star" d="M72 39Q74 69 96 72Q74 75 72 105Q70 75 48 72Q70 69 72 39M94 43Q94 52 102 53Q94 54 94 63Q94 54 86 53Q94 52 94 43M51 83Q51 89 57 90Q51 91 51 97Q51 91 45 90Q51 89 51 83"/>
           </svg>
         </div>
+        <a class="guide-link" href="#guide">
+          <svg class="guide-ornament" viewBox="0 0 60 60" aria-hidden="true">
+            <defs>
+              <radialGradient id="ruby" cx=".34" cy=".24" r=".78">
+                <stop stop-color="#ff9080"/><stop offset=".18" stop-color="#dc2c22"/>
+                <stop offset=".47" stop-color="#a60910"/><stop offset=".81" stop-color="#490004"/>
+                <stop offset=".94" stop-color="#700506"/><stop offset="1" stop-color="#da6340"/>
+              </radialGradient>
+              <linearGradient id="gilt">
+                <stop stop-color="#9a5420"/><stop offset=".28" stop-color="#fff5cb"/>
+                <stop offset=".6" stop-color="#b57829"/><stop offset=".82" stop-color="#ffe69e"/><stop offset="1" stop-color="#7e440e"/>
+              </linearGradient>
+            </defs>
+            <path d="M30 -90V-9m0 0C23 -9 25 0 30 0S37 -9 30 -9" stroke="#e7be73" stroke-width="1.25" fill="none"/>
+            <circle cx="30" cy="30" r="29" fill="url(#ruby)" stroke="#ffd88a" stroke-width=".8"/>
+            <path d="M23 2V-3Q30 -5 37 -3V3L34 2L32 4L30 2L27 4L25 2Z" fill="url(#gilt)" stroke="none"/>
+            <path d="M7 25Q8 14 20 9Q12 16 7 25M42 51Q51 45 54 34Q54 47 42 51" fill="#fff1cf" opacity=".7" stroke="none"/>
+            <path d="M17 8Q18 15 25 15Q18 16 17 22Q16 16 10 15Q16 15 17 8" fill="#fff8e6" stroke="none"/>
+            <path d="M30 18V43M20 33L30 43L40 33" stroke="#ffedb8" stroke-width="3.3" fill="none"/>
+          </svg>
+          <span><strong>Самое важное дело</strong> Памятка по онкоскринингу</span>
+        </a>
         <div class="panel">
           <div class="choices">
             <h1 id="question">Кто у тебя первый<br><em>в списке на 2027?</em></h1>
@@ -313,14 +255,14 @@
       <div class="people"></div>
       <noscript><a class="link" href="https://ledin-clinic.ru/vrachi/">Познакомиться с врачами на сайте клиники</a></noscript>
     </section>
-    <section id="guide" class="section guide-content">
+    <section class="section guide-content" aria-labelledby="guide-heading">
       <div class="scene">
         <img src="assets/mirror.webp" alt="Новогоднее зеркало в хвойной гирлянде" loading="lazy" width="1254" height="1254">
         <div class="message">Самый важный<br>человек 2027<br>сейчас в этом<br>зеркале</div>
       </div>
-      <div class="guide-copy">
+      <div id="guide" class="guide-copy" tabindex="-1">
         <div class="eyebrow">Бесплатная памятка</div>
-        <h2>Есть дело, которое мы откладываем чаще всего: спросить себя «как&nbsp;я?».</h2>
+        <h2 id="guide-heading">Есть дело, которое мы откладываем чаще всего: спросить себя «как&nbsp;я?».</h2>
         <p>Мы собрали памятку: что и когда стоит проверять по&nbsp;возрасту</p>
         <button class="pill primary" data-guide>Самое важное дело в 2027</button>
         <small>Памятка за подписку на наш Telegram-канал</small>
