@@ -22,7 +22,7 @@
   filter:drop-shadow(0 6px 6px #100601ad)
 }
 .guide-reflections{
-  position:absolute;inset:0;width:100%;height:100%;border-radius:50%;
+  position:absolute;inset:0;width:100%;height:100%;border-radius:50%;opacity:.5;
   /* Светлая матовая середина оставляет печать читаемой. */
   --edge:radial-gradient(closest-side,#0002 32%,#0006 54%,#000 72%,#000 91%,transparent);
   -webkit-mask-image:var(--edge);mask-image:var(--edge)
