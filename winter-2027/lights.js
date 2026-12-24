@@ -19,8 +19,9 @@ function mountTreeLights(game, options, spots, getDrag) {
     [970,809,.77],[836,746,1],[774,882,.55],[691,868,.9],[648,835,.51],[582,756,.7],
     [418,889,.7],[411,904,.5],[545,914,.6]
   ];
+  const logoBall = [1105,253,83];
   const glass = [
-    [1105,253,83],[1481,869,128],[1573,717,43],[838,371,34],[688,928,35]
+    logoBall,[1481,869,128],[1573,717,43],[838,371,34],[688,928,35]
   ];
   const bokeh = [
     [116,71,32],[138,51,32],[226,9,32],[258,10,36],[390,42,33],[456,92,33],[571,34,33],
@@ -83,6 +84,49 @@ function mountTreeLights(game, options, spots, getDrag) {
     requestDraw();
   };
   atlas.src = document.getElementById('toy-atlas').href;
+
+  // Печать на одном шаре под бантом. Берём знак и обе строки названия из
+  // того же SVG, что и в шапке. Мелкий дескриптор в этот оттиск не входит.
+  // WebKit при обрезке SVG учитывает размер элемента в шапке. Для печати
+  // используем его же файл в исходном размере независимо от ширины экрана.
+  const logo = new Image(450,155);
+  const foil = document.createElement('canvas');
+  foil.width=480;
+  foil.height=216;
+  function prepareFoil() {
+    const flat=document.createElement('canvas');
+    flat.width=456;
+    flat.height=158;
+    const ink=flat.getContext('2d');
+    const print=foil.getContext('2d');
+    if (!ink || !print) return;
+    // Чуть утолщаем тонкие штрихи для небольшого размера на телефоне.
+    for (const [dx,dy] of [[0,0],[-1,0],[1,0],[0,-1],[0,1]]) {
+      ink.drawImage(logo,0,0,111,153,3+dx,3+dy,111,153);
+      ink.drawImage(logo,140,0,310,123,143+dx,18+dy,310,123);
+    }
+    // Проекция по долготе сжимает буквы к краям. Высота и изгиб строк
+    // зависят от глубины стекла. Рассчитываем оттиск один раз.
+    const arc=Math.asin(.78);
+    for (let i=0;i<foil.width;i++) {
+      const x=((i+.5)/foil.width*2-1)*.78;
+      const z=Math.sqrt(1-x*x);
+      const sx=(1+Math.asin(x)/arc)*flat.width/2;
+      const h=flat.height*(.78+.22*z);
+      print.drawImage(flat,sx-.5,0,1,flat.height,i,108+(z-1)*62-h/2,1,h);
+    }
+    print.globalCompositeOperation='source-in';
+    const gold=print.createLinearGradient(0,30,480,140);
+    gold.addColorStop(0,'#b77739');
+    gold.addColorStop(.25,'#ffe2a2');
+    gold.addColorStop(.44,'#fffae6');
+    gold.addColorStop(.7,'#f1c47d');
+    gold.addColorStop(.86,'#fff2c9');
+    gold.addColorStop(1,'#bb793f');
+    print.fillStyle=gold;
+    print.fillRect(0,0,foil.width,foil.height);
+    requestDraw();
+  }
 
   function stamp(texture,x,y,r,alpha,h=r) {
     ctx.globalAlpha = Math.min(1,alpha);
@@ -209,7 +253,8 @@ function mountTreeLights(game, options, spots, getDrag) {
   }
 
   // Нормаль к сферическому зеркалу делит пополам угол между зрителем и объектом.
-  function reflect(x,y,r,toys,t) {
+  function reflect(ball,toys,t) {
+    const [x,y,r]=ball;
     if (x*scale+ox < -r*scale || x*scale+ox > width+r*scale) return;
     ctx.save();
     ctx.translate(x,y);
@@ -219,13 +264,19 @@ function mountTreeLights(game, options, spots, getDrag) {
     // На телефоне виден узкий фрагмент ёлки. Смещаем оптическую ось к центру
     // этого фрагмента, чтобы все три места отражались на разных участках стекла.
     const eyeX=compact ? x*.12+centerX*.88 : x;
-    const eyeY=compact ? y*.12+centerY*.88 : y;
+    const eyeY=ball===logoBall ? (height*(portrait ? .48 : .45)-oy)/scale
+                              : compact ? y*.12+centerY*.88 : y;
     for (const toy of toys) {
       const dx=toy.x-eyeX, dy=toy.y-eyeY;
       const z=compact ? Math.min(width*.23,height*.125)/scale : toy.moving ? 224 : 145;
       const distance=Math.hypot(dx,dy,z);
       const normal=Math.sqrt(2*distance*(distance+z));
-      const u=dx/normal, v=dy/normal;
+      const u=dx/normal;
+      // Отражения огибают полосу печати сверху и снизу, сохраняя
+      // непрерывное движение при перетаскивании через середину шара.
+      const v=ball===logoBall
+        ? .65*Math.sqrt(1-u*u)*dy/Math.hypot(dy,height*(portrait ? .043 : .075)/scale)
+        : dy/normal;
       const perspective=z/distance;
       const extent=compact ? r*(.34+.12*perspective) : r*(.13+.26*perspective);
       const reflection=curvedImage(toy.image,r,u,v,extent/r,toy.tilt);
@@ -235,6 +286,14 @@ function mountTreeLights(game, options, spots, getDrag) {
                               : (toy.moving ? .78 : .54)*(.32+.68*perspective);
       stamp(halo,0,0,extent*1.45,intensity*.22);
       stamp(reflection,0,0,extent,intensity);
+      ctx.restore();
+    }
+    if (ball===logoBall) {
+      ctx.save();
+      ctx.globalCompositeOperation='source-over';
+      ctx.rotate(-.045);
+      ctx.imageSmoothingQuality='high';
+      stamp(foil,0,r*.036,r*.74,.94,r*.333);
       ctx.restore();
     }
     for (let i=0; i<bulbs.length; i++) {
@@ -277,7 +336,7 @@ function mountTreeLights(game, options, spots, getDrag) {
     }
     game.querySelectorAll('.flying').forEach(icon=>collect(icon.dataset.key,icon,true));
     if (drag?.ghost) collect(drag.key,drag.ghost,true);
-    for (const [x,y,r] of glass) reflect(x,y,r,toys,t);
+    for (const ball of glass) reflect(ball,toys,t);
     // В рифлёном золоте огни вытягиваются вдоль граней.
     for (const [x,y,r] of [[1587,80,69],[1275,898,79],[665,587,51]]) {
       for (let i=-2;i<=2;i++) {
@@ -347,5 +406,7 @@ function mountTreeLights(game, options, spots, getDrag) {
     frame=0;
     layout();
   });
+  logo.onload=prepareFoil;
+  logo.src=game.querySelector('.game-logo img').src;
   layout();
 }
