@@ -34,6 +34,13 @@
       filter:drop-shadow(0 10px 14px #18090480);animation:bauble-sway 3.4s ease-in-out infinite
     }
     #winter-loader .bauble img{display:block;width:100%;height:auto}
+    #winter-loader .bauble .glass-orbit{
+      animation:none;pointer-events:none;mix-blend-mode:screen;
+      color:#ffcd91;filter:blur(.34px);opacity:.6;
+      --sheen:linear-gradient(138deg,#0008 22%,#000 34%,#0007 52%,#000 72%,#0006 88%);
+      -webkit-mask-image:var(--sheen);mask-image:var(--sheen)
+    }
+    #winter-loader .glass-orbit text{stroke:none;text-shadow:0 0 5px #ff873b}
     #winter-loader .bauble:after{
       content:"";position:absolute;width:30%;aspect-ratio:1;left:12%;top:30%;
       background:radial-gradient(ellipse 5% 50%,#fff 6%,#ffe5b788 42%,transparent),
@@ -78,6 +85,7 @@
       </svg>
       <div class="bauble">
         <img src="assets/bauble.webp" width="576" height="624" fetchpriority="high" alt="">
+        <svg class="glass-orbit" viewBox="0 0 576 624" aria-hidden="true"></svg>
       </div>
     </div>
   </div>
@@ -101,6 +109,55 @@
   }
   writeOrbit(document.querySelector('#winter-loader svg'),160,126);
   document.getElementById('winter-loader').dataset.start=performance.now();
+  (function reflectOrbit(){
+    const ball=document.querySelector('#winter-loader .bauble');
+    if(!ball || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const img=ball.querySelector('img');
+    if(!img.complete){
+      img.addEventListener('load',reflectOrbit,{once:true});
+      return;
+    }
+    if(!img.naturalWidth)return;
+
+    const ring=ball.previousElementSibling;
+    const glass=ball.querySelector('.glass-orbit');
+    // Пересчёт координат надписи в пиксели фотографии шара (576 × 624).
+    const unit=576/(ring.viewBox.baseVal.width*.64);
+    const radius=248;
+    const glyphs=Array.from(ring.children,source=>{
+      const star=source.localName==='path';
+      const angle=star ? Math.PI : source.transform.baseVal.getItem(0).angle*Math.PI/180;
+      const y=star ? 279 : 28.5;
+      const node=source.cloneNode(true);
+      glass.append(node);
+      return {node,angle,y,distance:Math.abs(160-y)*unit};
+    });
+
+    function draw(){
+      if(!ball.isConnected)return;
+      const spin=new DOMMatrixReadOnly(getComputedStyle(ring).transform);
+      const sway=new DOMMatrixReadOnly(getComputedStyle(ball).transform);
+      const turn=Math.atan2(spin.b,spin.a)-Math.atan2(sway.b,sway.a);
+      // Подвес (297,41), центр надписи (288,312), центр стекла (288,357).
+      const dx=9*(1-sway.a)+271*sway.b;
+      const dy=271*sway.a+9*sway.b-316;
+      for(const {node,angle,y,distance} of glyphs){
+        const x=dx+Math.sin(angle+turn)*distance;
+        const z=dy-Math.cos(angle+turn)*distance;
+        const d=Math.hypot(x,z);
+        // Выпуклое зеркало отражает буквы по радиусу и сжимает их у кромки.
+        const t=radius/d;
+        const r=Math.min(.94,(Math.sqrt(8+t*t)+t)/4);
+        const width=r*t*unit;
+        const height=1.28-(r-.88)*4;
+        const a=x/d,b=z/d;
+        const matrix=[-b*width,a*width,a*height,b*height,288+a*r*radius,357+b*r*radius];
+        node.setAttribute('transform','matrix('+matrix.join(' ')+') translate(-160 '+(-y)+')');
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+  })();
   </script>
   <link rel="stylesheet" href="style.css?v=bauble-12">
   <link rel="stylesheet" href="ornament.css?v=rim-4">
