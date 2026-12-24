@@ -23,6 +23,9 @@ function mountTreeLights(game, options, spots, getDrag) {
   const glass = [
     logoBall,[1481,869,128],[1573,717,43],[838,371,34],[688,928,35]
   ];
+  // У ссылки на памятку во второй версии свой слой между стеклом и надписью.
+  const gold=game.querySelector('.guide-reflections')?.getContext('2d');
+  let goldView;
   const bokeh = [
     [116,71,32],[138,51,32],[226,9,32],[258,10,36],[390,42,33],[456,92,33],[571,34,33],
     [267,161,17],[224,207,17],[126,214,9],[370,193,9],[516,295,12],[337,343,9],
@@ -164,6 +167,22 @@ function mountTreeLights(game, options, spots, getDrag) {
     compact = portrait || height<=560;
     centerX = (width*.44-ox)/scale;
     centerY = (height*.51-oy)/scale;
+    if (gold && gold.canvas.offsetWidth) {
+      const size=Math.round(gold.canvas.offsetWidth*ratio);
+      if (gold.canvas.width!==size || gold.canvas.height!==size) {
+        gold.canvas.width=gold.canvas.height=size;
+      }
+      // Оптическую ось направляем на середину трёх веток в текущей раскладке.
+      const points=spots.map(spot=>spot.getBoundingClientRect());
+      const midX=points.reduce((sum,p)=>sum+p.left+p.width/2,0)/points.length;
+      const middle=points[1];
+      const midY=middle.top+middle.height*.58;
+      goldView={
+        x:(midX*.82+(middle.left+middle.width/2)*.18-rect.left-ox)/scale,
+        y:(midY-rect.top-oy)/scale,
+        depth:(points[2].bottom-points[0].top)*.1/scale
+      };
+    } else goldView=null;
     if(portrait) {
       const backdrop=getComputedStyle(game);
       bokehScale=ratio*width*parseFloat(backdrop.backgroundSize)/100/1672;
@@ -203,11 +222,11 @@ function mountTreeLights(game, options, spots, getDrag) {
 
   // В каждой точке стекла отражаем направление к зрителю от нормали сферы.
   // Луч пересекает плоскость игрушки. Её края изгибаются сильнее середины.
-  function curvedImage(texture,ball,u,v,radius,angle) {
+  function curvedImage(texture,ball,u,v,radius,angle,surface=ball) {
     const source=compact ? texture.lit : texture.tex;
     const pixels=compact ? texture.litPixels : texture.pixels;
     if (!pixels) return source;
-    let tile=texture.cache.get(ball);
+    let tile=texture.cache.get(surface);
     const size=Math.min(128,Math.max(32,Math.ceil(2*radius*ball*scale*ratio/16)*16));
     if (!tile || tile.size!==size) {
       const canvas=document.createElement('canvas');
@@ -215,7 +234,7 @@ function mountTreeLights(game, options, spots, getDrag) {
       const brush=canvas.getContext('2d');
       const frame=brush.createImageData(size,size);
       tile={canvas,brush,frame,size,out:new Uint32Array(frame.data.buffer)};
-      texture.cache.set(ball,tile);
+      texture.cache.set(surface,tile);
     }
     // У неподвижных игрушек меняются только огоньки вокруг отражения.
     const key=[u,v,radius,angle].map(n=>Math.round(n*500)).join('/')+compact;
@@ -315,6 +334,32 @@ function mountTreeLights(game, options, spots, getDrag) {
     ctx.restore();
   }
 
+  function reflectGuide(toys) {
+    // Свечение и покачивание работают в CSS. Неподвижные отражения можно оставить на холсте.
+    const last=goldView.toys;
+    if (last && last.length===toys.length && toys.every((toy,i)=>{
+      const prev=last[i];
+      return toy.image===prev.image && toy.moving===prev.moving &&
+        toy.x===prev.x && toy.y===prev.y && toy.tilt===prev.tilt;
+    })) return;
+    goldView.toys=toys;
+    const size=gold.canvas.width;
+    const r=size/2;
+    gold.clearRect(0,0,size,size);
+    for (const toy of toys) {
+      const dx=toy.x-goldView.x, dy=toy.y-goldView.y;
+      // Глянцевый край отражает игрушки сильнее матовой середины.
+      const d=Math.hypot(dx,dy,goldView.depth);
+      // На узком экране шар висит слева от игрушек. Отводим верхнее отражение от блика.
+      const u=(portrait ? -.835 : .835)*dx/d, v=.835*dy/d;
+      const extent=toy.moving ? .36 : .285;
+      // Смягчаем кривизну у ободка, чтобы силуэты оставались узнаваемыми.
+      const image=curvedImage(toy.image,r/(scale*ratio),u*.72,v*.72,extent,toy.tilt,gold);
+      gold.globalAlpha=toy.moving ? .78 : .67;
+      gold.drawImage(image,r*(1+u-extent),r*(1+v-extent),size*extent,size*extent);
+    }
+  }
+
   function reflections(t) {
     const drag = getDrag();
     const toys = [];
@@ -336,6 +381,7 @@ function mountTreeLights(game, options, spots, getDrag) {
     }
     game.querySelectorAll('.flying').forEach(icon=>collect(icon.dataset.key,icon,true));
     if (drag?.ghost) collect(drag.key,drag.ghost,true);
+    if (goldView) reflectGuide(toys);
     for (const ball of glass) reflect(ball,toys,t);
     // В рифлёном золоте огни вытягиваются вдоль граней.
     for (const [x,y,r] of [[1587,80,69],[1275,898,79],[665,587,51]]) {
@@ -390,6 +436,7 @@ function mountTreeLights(game, options, spots, getDrag) {
   const resize = new ResizeObserver(layout);
   resize.observe(game);
   resize.observe(photo);
+  if (gold) resize.observe(gold.canvas);
   new IntersectionObserver(([entry])=>{
     inView=entry.isIntersecting;
     requestDraw();

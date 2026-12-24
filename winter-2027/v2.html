@@ -61,11 +61,11 @@
   <link rel="preload" href="assets/fonts/tenor.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="style.css?v=bauble-12" as="style">
-  <link rel="preload" href="ornament.css" as="style">
+  <link rel="preload" href="ornament.css?v=gold-1" as="style">
   <link rel="preload" href="assets/guide-ball.webp" as="image">
   <link id="toy-atlas" rel="preload" href="assets/toys.webp" as="image">
   <script defer src="settings.js"></script>
-  <script defer src="lights.js?v=foil-11"></script>
+  <script defer src="lights.js?v=gold-1"></script>
   <script defer src="branches.js?v=foil-11"></script>
   <script defer src="lettering.js?v=foil-11"></script>
   <script defer src="app.js?v=foil-11"></script>
@@ -103,7 +103,7 @@
   document.getElementById('winter-loader').dataset.start=performance.now();
   </script>
   <link rel="stylesheet" href="style.css?v=bauble-12">
-  <link rel="stylesheet" href="ornament.css">
+  <link rel="stylesheet" href="ornament.css?v=gold-1">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
@@ -155,7 +155,9 @@
             <a class="guide-ball" href="#guide" aria-labelledby="ball-title" aria-describedby="ball-note">
               <span class="guide-fir" aria-hidden="true"></span>
               <span class="bauble-glass">
+                <span class="bauble-aura" aria-hidden="true"></span>
                 <img src="assets/guide-ball.webp" width="768" height="768" alt="" draggable="false">
+                <canvas class="guide-reflections" aria-hidden="true"></canvas>
                 <span class="bauble-print">
                   <strong id="ball-title">Самое <br>важное дело</strong>
                   <span id="ball-note">Памятка по <br>онкоскринингу</span>
