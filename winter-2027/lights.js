@@ -359,15 +359,23 @@ function mountTreeLights(game, options, spots, getDrag) {
     gold.clearRect(0,0,size,size);
     for (const toy of toys) {
       const dx=toy.x-goldView.x, dy=toy.y-goldView.y;
-      // Глянцевый край отражает игрушки сильнее матовой середины.
-      const d=Math.hypot(dx,dy,goldView.depth);
+      // Сдвигаем отражения к ободку, оставляя плавный переход через оптическую ось.
+      const d=Math.hypot(dx,dy,goldView.depth*.45);
       // На узком экране шар висит слева от игрушек. Отводим верхнее отражение от блика.
-      const u=(portrait ? -.835 : .835)*dx/d, v=.835*dy/d;
-      const extent=toy.moving ? .36 : .285;
+      const u=(portrait ? -.87 : .87)*dx/d, v=.87*dy/d;
+      const extent=toy.moving ? .28 : .255;
       // Смягчаем кривизну у ободка, чтобы силуэты оставались узнаваемыми.
       const image=curvedImage(toy.image,r/(scale*ratio),u*.72,v*.72,extent,toy.tilt,gold);
       gold.globalAlpha=toy.moving ? .78 : .67;
-      gold.drawImage(image,r*(1+u-extent),r*(1+v-extent),size*extent,size*extent);
+      // У края шара изображение сжимается вдоль радиуса.
+      const angle=Math.atan2(v,u);
+      gold.save();
+      gold.translate(r*(1+u),r*(1+v));
+      gold.rotate(angle);
+      gold.scale(.82,1);
+      gold.rotate(-angle);
+      gold.drawImage(image,-r*extent,-r*extent,size*extent,size*extent);
+      gold.restore();
     }
   }
 

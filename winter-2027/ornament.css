@@ -23,9 +23,14 @@
 }
 .guide-reflections{
   position:absolute;inset:0;width:100%;height:100%;border-radius:50%;opacity:.5;
-  /* Светлая матовая середина оставляет печать читаемой. */
-  --edge:radial-gradient(closest-side,#0002 32%,#0006 54%,#000 72%,#000 91%,transparent);
-  -webkit-mask-image:var(--edge);mask-image:var(--edge)
+  /* Ободок с запасом под росчерк заголовка, подпись и стрелку. */
+  --edge:radial-gradient(closest-side,transparent 73%,#000 79% 95%,transparent 100%);
+  --title-mask:radial-gradient(ellipse 21% 15% at 40% 24%,transparent 94%,#000 100%);
+  --note-mask:radial-gradient(ellipse 41% 16% at 50% 69%,transparent 94%,#000 100%);
+  --arrow-mask:radial-gradient(ellipse 9% 10% at 50% 82%,transparent 94%,#000 100%);
+  -webkit-mask-image:var(--edge),var(--title-mask),var(--note-mask),var(--arrow-mask);
+  mask-image:var(--edge),var(--title-mask),var(--note-mask),var(--arrow-mask);
+  -webkit-mask-composite:source-in;mask-composite:intersect
 }
 .bauble-glass:before{
   content:"";position:absolute;left:50%;width:1.25px;height:11%;bottom:119.4%;
