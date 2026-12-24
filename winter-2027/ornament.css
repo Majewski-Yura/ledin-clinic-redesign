@@ -1,0 +1,81 @@
+/* Второй вариант первого экрана. Круг ссылки совпадает со стеклом шара. */
+.guide-ball{
+  --diameter:clamp(148px,min(15vw,22.5svh),224px);
+  position:absolute;left:85.8%;top:60.5%;translate:-50% -50%;
+  width:var(--diameter);aspect-ratio:1;border-radius:50%;container-type:inline-size;
+  z-index:2;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;color:#4a160c
+}
+.guide-fir{
+  position:absolute;width:65%;aspect-ratio:1;top:-17.3%;left:17.5%;
+  transform-origin:50% -18%;transform:rotate(-9deg);pointer-events:none
+}
+.bauble-glass{
+  position:absolute;inset:0;display:block;transform-origin:50% -29%;pointer-events:none
+}
+.bauble-glass img{
+  position:absolute;max-width:none;left:-10.5%;top:-21%;width:122%;height:122%;
+  filter:drop-shadow(0 6px 6px #100601ad)
+}
+.bauble-glass:before{
+  content:"";position:absolute;left:50%;width:1.25px;height:11%;bottom:119.4%;
+  background:linear-gradient(transparent,#81511a 20%,#fff5cf 49%,#b78536);
+  box-shadow:1px 0 1px #311600a3
+}
+.bauble-print{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:absolute;inset:6% 0 0;text-align:center;white-space:nowrap;
+  text-shadow:0 1px 1px #ffffebaa
+}
+.bauble-print strong{
+  display:block;font:400 18cqi/.94 "Great Vibes",cursive;
+  -webkit-text-stroke:.24cqi;transform:rotate(-4deg);margin-right:3%
+}
+#ball-note{
+  margin-top:4%;font:550 clamp(10px,7.4cqi,16px)/1.16 var(--sans);
+  letter-spacing:-.022em
+}
+.bauble-print svg{width:16%;height:12%;margin-top:3%;stroke-width:2.3}
+.bauble-glass:after{
+  content:"";position:absolute;left:5%;top:1%;width:35%;aspect-ratio:1;
+  background:radial-gradient(ellipse 4% 50%,white 10%,#ffedbb8c 40%,transparent),
+    radial-gradient(ellipse 50% 4%,white 10%,#ffedbb8c 40%,transparent),
+    radial-gradient(closest-side,#fffef6 5%,#ffd98a75 34%,transparent);
+  pointer-events:none
+}
+@media(min-width:741px) and (max-aspect-ratio:5/4){
+  .guide-ball{--diameter:min(18.5vw,18svh);left:85.5%;top:61.5%}
+}
+@media(max-width:740px){
+  .guide-ball{
+    --diameter:clamp(105px,min(34vw,calc(var(--game-height,100svh)*.19)),162px);
+    left:18.5%;top:49%
+  }
+  .guide-fir{transform:rotate(-17deg) scale(.78)}
+  .hero .spot[data-place="1"]{left:50%}
+  .hero .spot[data-place="3"]{left:42%}
+  #ball-note{font-size:9cqi}
+}
+@media(min-width:550px) and (max-height:560px) and (orientation:landscape){
+  .guide-ball{--diameter:clamp(92px,min(17vw,27svh),140px);left:89%;top:62%}
+  .hero .spot[data-place="1"]{left:81%;top:30%}
+  .hero .spot[data-place="3"]{left:71%;top:80%}
+  #ball-note{font-size:9cqi}
+}
+@media(prefers-reduced-motion:no-preference){
+  .opening .guide-ball{visibility:hidden}
+  .unfold .guide-ball{animation:lit .66s .33s ease-out both}
+  .bauble-glass{animation:ball-idle 5.4s ease-in-out infinite}
+  @keyframes ball-idle{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
+  .bauble-glass:after{animation:bauble-glint 3.5s ease-in-out infinite}
+  .guide-ball:is(:hover,:focus-visible) .bauble-glass{
+    animation:ball-idle 5.4s ease-in-out infinite,ball-swing 1.2s ease-in-out
+  }
+  .guide-ball:active .bauble-glass{scale:.97}
+  @keyframes ball-swing{
+    17%{transform:rotate(7deg)}
+    43%{transform:rotate(-4deg)}
+    68%{transform:rotate(2deg)}
+    86%{transform:rotate(-.8deg)}
+  }
+}

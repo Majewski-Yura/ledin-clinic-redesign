@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F1EA">
+  <title>Кто у тебя первый в списке на 2027? — Ледин Клиника</title>
+  <meta name="description" content="Составьте список из трёх главных приоритетов на 2027 год и познакомьтесь с врачами Ледин Клиники в Хамовниках.">
+  <script>
+    document.documentElement.classList.add('preparing');
+    window.addEventListener('load',()=>{
+      if (!window.winterStarted) document.documentElement.classList.remove('preparing');
+    },{once:true});
+  </script>
+  <style>
+    .preparing #game .wrap{visibility:hidden;opacity:0}
+    html.preparing{background:#38220e}
+    #winter-loader{
+      position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
+      color:#fff3d5;isolation:isolate;background:#38220e;transition:opacity .48s ease
+    }
+    #winter-loader:before{
+      content:"";position:absolute;inset:-18px;z-index:-1;
+      background:url('assets/tree.webp') 92% center/cover no-repeat;filter:blur(7px)
+    }
+    #winter-loader .orbit{position:relative;width:min(80vw,69svh,380px);aspect-ratio:1}
+    #winter-loader svg{
+      position:absolute;width:100%;height:100%;inset:0;overflow:visible;
+      fill:currentColor;stroke:none;animation:orbit 13s linear infinite
+    }
+    #winter-loader text{font:600 15px Montserrat,Arial,sans-serif;letter-spacing:0;paint-order:stroke;stroke:#26180999;stroke-width:2px;text-shadow:0 1px 4px #130e04}
+    #winter-loader .bauble{
+      position:absolute;width:64%;left:18%;top:15.33%;transform-origin:51.56% 6.5%;
+      filter:drop-shadow(0 10px 14px #18090480);animation:bauble-sway 3.4s ease-in-out infinite
+    }
+    #winter-loader .bauble img{display:block;width:100%;height:auto}
+    #winter-loader .bauble:after{
+      content:"";position:absolute;width:30%;aspect-ratio:1;left:12%;top:30%;
+      background:radial-gradient(ellipse 5% 50%,#fff 6%,#ffe5b788 42%,transparent),
+        radial-gradient(ellipse 50% 5%,#fff 6%,#ffe5b788 42%,transparent),
+        radial-gradient(closest-side,#fffce9 3%,#ffd39066 32%,transparent);
+      animation:bauble-glint 2.3s ease-in-out infinite
+    }
+    @keyframes bauble-sway{
+      0%,100%{transform:rotate(-5deg)}
+      50%{transform:rotate(5deg)}
+    }
+    @keyframes bauble-glint{
+      0%,65%,100%{opacity:0;transform:scale(.4) rotate(-12deg)}
+      31%{opacity:1;transform:scale(1) rotate(15deg)}
+    }
+    #winter-loader .orbit{transition:transform .48s ease}
+    html:not(.preparing) #winter-loader{opacity:0;pointer-events:none}
+    html:not(.preparing) #winter-loader .orbit{transform:scale(.87)}
+    @keyframes orbit{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){#winter-loader *,#winter-loader .bauble:after{animation:none!important;transition:none!important}}
+  </style>
+  <link rel="preload" href="assets/bauble.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/fonts/greatvibes.woff" as="font" type="font/woff" crossorigin>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="preload" href="assets/fonts/tenor.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="style.css?v=bauble-12" as="style">
+  <link rel="preload" href="ornament.css" as="style">
+  <link rel="preload" href="assets/guide-ball.webp" as="image">
+  <link id="toy-atlas" rel="preload" href="assets/toys.webp" as="image">
+  <script defer src="settings.js"></script>
+  <script defer src="lights.js?v=foil-11"></script>
+  <script defer src="branches.js?v=foil-11"></script>
+  <script defer src="lettering.js?v=foil-11"></script>
+  <script defer src="app.js?v=foil-11"></script>
+</head>
+<body>
+  <div id="winter-loader" role="status" aria-label="Загружается новогодний проект Ледин Клиники">
+    <div class="orbit" aria-hidden="true">
+      <svg viewBox="0 0 320 320" aria-label="Новогодний проект Ледин Клиники">
+        <path d="M160 268Q161 278 170 279Q161 280 160 290Q159 280 150 279Q159 278 160 268"/>
+      </svg>
+      <div class="bauble">
+        <img src="assets/bauble.webp" width="576" height="624" fetchpriority="high" alt="">
+      </div>
+    </div>
+  </div>
+  <script>
+  // Safari рассчитывает длину textPath по-разному до и после загрузки шрифта.
+  // Каждая буква получает фиксированный угол, внизу остаётся место для звезды.
+  function writeOrbit(ring,center,radius) {
+    const letters=Array.from(ring.closest('svg').getAttribute('aria-label').toUpperCase());
+    const gap=1.6;
+    const step=360/(letters.length+gap);
+    letters.forEach((letter,i)=>{
+      if(letter===' ')return;
+      const node=document.createElementNS('http://www.w3.org/2000/svg','text');
+      node.setAttribute('x',center);
+      node.setAttribute('y',center-radius);
+      node.setAttribute('text-anchor','middle');
+      node.setAttribute('transform','rotate('+((i-(letters.length-1)/2)*step)+' '+center+' '+center+')');
+      node.textContent=letter;
+      ring.append(node);
+    });
+  }
+  writeOrbit(document.querySelector('#winter-loader svg'),160,126);
+  document.getElementById('winter-loader').dataset.start=performance.now();
+  </script>
+  <link rel="stylesheet" href="style.css?v=bauble-12">
+  <link rel="stylesheet" href="ornament.css">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 10a9 9 0 1 1 1 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="tg" viewBox="0 0 24 24"><path d="M20.95 3.6C18.7 4.5 5.8 9.5 2.7 10.9c-1.7.7-1.6 1.45-.25 1.89l5.09 1.59L19 7.03c.55-.33 1.03-.13.59.29l-9.35 8.45-.36 5.02c.6 0 .87-.27 1.2-.58l2.46-2.38 5.1 3.75c.94.52 1.59.25 1.86-.87l2.73-15.29c.27-1.36-.49-2.5-2.28-1.82Z" fill="currentColor" stroke="none"/></symbol>
+  </svg>
+  <header id="top">
+    <div class="topbar">
+      <div><a href="#contacts">Москва, ул. Трубецкая, 12</a><span>Ежедневно 9:00–21:00</span><span>5 минут от «Фрунзенской»</span></div>
+      <a href="mailto:info@ledin-clinic.ru">info@ledin-clinic.ru</a>
+    </div>
+    <div class="wrap masthead">
+      <a class="logo" href="#game" aria-label="Ледин Клиника, в начало"><img src="assets/logo.svg" width="450" height="155" alt="Ледин Клиника"></a>
+      <nav id="navigation" aria-label="Разделы">
+        <a href="#clinic">О клинике</a>
+        <a href="#doctors">Врачи</a>
+        <a href="#guide">Памятка</a>
+        <a href="#contacts">Контакты</a>
+        <div class="mobile-links">
+          <a href="tel:+74951208444">+7 495 120-84-44</a>
+          <a class="pill primary" href="#ask">Спросить врача</a>
+        </div>
+      </nav>
+      <a class="nav-phone" href="tel:+74951208444">+7 495 120-84-44</a>
+      <a class="pill primary header-contact" href="#ask">Спросить врача</a>
+      <button class="menu" aria-label="Открыть меню" aria-controls="navigation" aria-expanded="false"><span></span></button>
+    </div>
+  </header>
+  <main>
+    <section class="hero" id="game" aria-labelledby="question">
+      <a class="logo game-logo" href="#game" aria-label="Ледин Клиника"><img src="assets/logo.svg" width="450" height="155" alt="Ледин Клиника"></a>
+      <img src="assets/tree.webp" alt="" width="1672" height="941" class="backdrop" fetchpriority="high">
+      <div class="wrap">
+        <div class="project">
+          <svg viewBox="0 0 144 144" role="img" aria-label="Новогодний проект Ледин Клиники">
+            <g class="project-orbit">
+              <path d="M72 126Q72 132 78 133Q72 134 72 140Q72 134 66 133Q72 132 72 126"/>
+            </g>
+            <path class="project-star" d="M72 39Q74 69 96 72Q74 75 72 105Q70 75 48 72Q70 69 72 39M94 43Q94 52 102 53Q94 54 94 63Q94 54 86 53Q94 52 94 43M51 83Q51 89 57 90Q51 91 51 97Q51 91 45 90Q51 89 51 83"/>
+          </svg>
+        </div>
+        <div class="panel">
+          <div class="choices">
+            <h1 id="question">Кто у тебя первый<br><em>в списке на 2027?</em></h1>
+            <p class="intro" id="how">Расставь три самых важных пункта по&nbsp;порядку. <span>Займёт 10&nbsp;секунд</span></p>
+          </div>
+          <div class="branches" role="group" aria-label="Новогодняя ёлка">
+            <a class="guide-ball" href="#guide" aria-labelledby="ball-title" aria-describedby="ball-note">
+              <span class="guide-fir" aria-hidden="true"></span>
+              <span class="bauble-glass">
+                <img src="assets/guide-ball.webp" width="768" height="768" alt="" draggable="false">
+                <span class="bauble-print">
+                  <strong id="ball-title">Самое <br>важное дело</strong>
+                  <span id="ball-note">Памятка по <br>онкоскринингу</span>
+                  <svg aria-hidden="true" viewBox="0 0 30 22"><path d="M15 1v18m-8-8 8 8 8-8"/></svg>
+                </span>
+              </span>
+            </a>
+            <button class="spot" data-place="1"></button>
+            <button class="spot" data-place="2"></button>
+            <button class="spot" data-place="3"></button>
+          </div>
+          <div class="play">
+            <div class="tiles" role="group" aria-label="Что для тебя важнее всего?" aria-describedby="how">
+              <button class="option" data-key="work" aria-pressed="false"><span class="toy work" aria-hidden="true"></span>Работа</button>
+              <button class="option" data-key="family" aria-pressed="false"><span class="toy family" aria-hidden="true"></span>Семья</button>
+              <button class="option" data-key="friends" aria-pressed="false"><span class="toy friends" aria-hidden="true"></span>Друзья</button>
+              <button class="option" data-key="money" aria-pressed="false"><span class="toy money" aria-hidden="true"></span>Деньги</button>
+              <button class="option" data-key="home" aria-pressed="false"><span class="toy home" aria-hidden="true"></span>Дом</button>
+              <button class="option" data-key="me" aria-pressed="false"><span class="toy me" aria-hidden="true"></span>Я</button>
+            </div>
+            <div class="controls">
+              <div class="progress">
+                <div role="status" aria-atomic="true">Выбрано <b id="count">0</b> из 3</div>
+                <div class="bars" aria-hidden="true"><i></i><i></i><i></i></div>
+              </div>
+              <button class="reset" hidden aria-label="Снять все игрушки" title="Снять все игрушки"><svg aria-hidden="true"><use href="#reset"/></svg></button>
+              <button class="pill primary" id="finish" aria-describedby="tip">Составить список</button>
+            </div>
+            <p class="tip" id="tip" role="status"></p>
+          </div>
+          <div class="results" hidden>
+            <h2 tabindex="-1" id="verdict"></h2>
+            <p class="intro" id="next-step"></p>
+            <ol class="ranking" aria-label="Твой список на 2027 год"></ol>
+            <div class="result-actions">
+              <button class="pill primary" id="improve"><span></span></button>
+              <button class="again"><svg aria-hidden="true"><use href="#reset"/></svg>Начать заново</button>
+            </div>
+          </div>
+          <noscript>Включите JavaScript, чтобы составить список.</noscript>
+        </div>
+      </div>
+
+    </section>
+    <div class="marquee"><div class="marquee-track">
+      <span>создаем новый культурный код в онкологии</span>
+      <span>честный разговор вместо страха</span>
+      <span>понятный план вместо хаоса</span>
+      <span>пространство, где нет ощущения больницы</span>
+      <span>объясняем простыми словами</span>
+      <span>не назначаем лишнего</span>
+    </div></div>
+    <section id="clinic" class="section about">
+      <div class="about-copy">
+        <div>
+          <div class="eyebrow">О клинике</div>
+          <h2>Привет, мы —<br>Ледин Клиника.</h2>
+          <p><strong>Живём в этом квартале</strong></p>
+        </div>
+        <div>
+          <p><strong>Мы онкологи</strong>, и понимаем, как это звучит и что чаще всего это вызывает страх, именно поэтому привлекаем внимание всех людей к тому, чем мы занимаемся и что делать, чтобы не стать нашим пациентом, говорим про онкологию нестрашно, без стигм и страхов, запугиваний.</p>
+          <p>В нашей работе нет «неважных» вопросов, к нам приходят совершенно разные люди, и ко всем мы относимся как к самому важному человеку в нашей жизни.</p>
+        </div>
+      </div>
+      <div class="gallery" id="space" role="group" aria-label="Фотографии Ледин Клиники">
+        <button><img src="assets/facade.webp" width="1320" height="990" decoding="async" alt="Стеклянные двери под вывеской «Ледин Клиника»" loading="lazy"><span>Вход в клинику</span></button>
+        <button><img src="assets/room-2.webp" width="1100" height="825" decoding="async" alt="" loading="lazy"><span>Дневной стационар</span></button>
+        <button><img src="assets/room-3.webp" width="1100" height="825" decoding="async" alt="" loading="lazy"><span>Палата</span></button>
+        <button><img src="assets/room-4.webp" width="825" height="1100" decoding="async" alt="" loading="lazy"><span>Библиотека</span></button>
+        <button><img src="assets/room-5.webp" width="1100" height="825" decoding="async" alt="" loading="lazy"><span>Зона отдыха</span></button>
+      </div>
+      <ul class="principles">
+        <li>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M35 30h-9l-11 8v-9a11 11 0 0 1-9-11A12 12 0 0 1 18 6h17a12 12 0 0 1 0 24Z"/><path d="M15 16h22m-22 6h14M26 37a11 11 0 0 0 11 11h5l9 7v-8a11 11 0 0 0 6-10 11 11 0 0 0-7-10"/></svg>
+          <h3>объясняем простыми словами</h3></li>
+        <li>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="5" width="20" height="10" rx="4"/><path d="M21 10h-5a5 5 0 0 0-5 5v37a5 5 0 0 0 5 5h32a5 5 0 0 0 5-5V15a5 5 0 0 0-5-5h-5M19 27l3 3 6-7m-9 18 3 3 6-7m6-10h10M34 41h10"/></svg>
+          <h3>не назначаем лишнего</h3></li>
+        <li>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M13 25v-6A11 11 0 0 1 24 8h16a11 11 0 0 1 11 11v6M20 39h24m-31 9-2 8m40-8 2 8"/><path d="M20 39v-7a7 7 0 0 0-14 0v8a9 9 0 0 0 9 9h34a9 9 0 0 0 9-9v-8a7 7 0 0 0-14 0v7M27 18v4m10-4v4"/></svg>
+          <h3>пространство, где нет ощущения больницы</h3></li>
+      </ul>
+    </section>
+    <section id="doctors" class="section">
+      <div class="section-head">
+        <h2>Врачи</h2>
+        <a class="link" href="https://ledin-clinic.ru/vrachi/" target="_blank" rel="noopener">Все врачи клиники <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="people"></div>
+      <noscript><a class="link" href="https://ledin-clinic.ru/vrachi/">Познакомиться с врачами на сайте клиники</a></noscript>
+    </section>
+    <section class="section guide-content" aria-labelledby="guide-heading">
+      <div class="scene">
+        <img src="assets/mirror.webp" alt="Новогоднее зеркало в хвойной гирлянде" loading="lazy" width="1254" height="1254">
+        <div class="message">Самый важный<br>человек 2027<br>сейчас в этом<br>зеркале</div>
+      </div>
+      <div id="guide" class="guide-copy" tabindex="-1">
+        <div class="eyebrow">Бесплатная памятка</div>
+        <h2 id="guide-heading">Есть дело, которое мы откладываем чаще всего: спросить себя «как&nbsp;я?».</h2>
+        <p>Мы собрали памятку: что и когда стоит проверять по&nbsp;возрасту</p>
+        <button class="pill primary" data-guide>Самое важное дело в 2027</button>
+        <small>Памятка за подписку на наш Telegram-канал</small>
+      </div>
+    </section>
+    <section id="ask" class="section ask">
+      <div>
+        <h2>Остались вопросы?<br>Спросите врача.</h2>
+        <p>Если в списке Ваших дел сейчас чья-то болезнь, напишите нам. Мы рядом.</p>
+        <a href="tel:+74951208444" class="phone">+7 495 120-84-44</a>
+        <small>Каждый день с 9:00 до 21:00</small>
+      </div>
+      <form id="callback" method="dialog">
+        <div class="fields">
+          <label>Ваше имя<input autocomplete="given-name" name="person" required maxlength="60" pattern=".*\S.*" placeholder="Как к вам обращаться?"></label>
+          <label>Телефон<input type="tel" autocomplete="tel" name="tel" required maxlength="25" placeholder="+7 (___) ___-__-__"></label>
+        </div>
+        <label>Кому адресован вопрос?
+          <select name="doctor"><option>Любому врачу клиники</option></select>
+        </label>
+        <label>Ваш вопрос <span class="optional">(необязательно)</span>
+          <textarea name="question" maxlength="240" rows="3" placeholder="Без медицинских подробностей и данных других людей"></textarea>
+        </label>
+        <label class="consent"><input type="checkbox" required name="agreement"><span>Даю <a href="https://ledin-clinic.ru/soglasie/" target="_blank" rel="noopener">согласие на обработку персональных данных</a> и ознакомлен(а) с <a href="https://ledin-clinic.ru/politika_pers_dannyh.pdf" target="_blank" rel="noopener">политикой конфиденциальности</a>.</span></label>
+        <button class="pill primary" type="submit">Подготовить письмо</button>
+        <small>Проверьте текст и отправьте письмо из своей почты.</small>
+      </form>
+    </section>
+    <section class="section location" id="contacts">
+      <div>
+        <div class="eyebrow">Контакты</div>
+        <h2>В центре Москвы,<br>в Хамовниках</h2>
+        <dl>
+          <dt>Адрес</dt><dd>Москва, ул. Трубецкая, 12</dd>
+          <dt>Как добраться</dt><dd>5 минут пешком от метро «Фрунзенская»<br>Есть парковка</dd>
+          <dt>Часы работы</dt><dd>Ежедневно 9:00–21:00</dd>
+          <dt>Телефон</dt><dd><a href="tel:+74951208444">+7 495 120-84-44</a></dd>
+        </dl>
+      </div>
+      <a class="facade" target="_blank" rel="noopener" href="https://yandex.ru/maps/?rtext=~Москва%2C%20ул.%20Трубецкая%2C%2012">
+        <img src="assets/facade.webp" width="1320" height="990" loading="lazy" alt="Вход в Ледин Клинику">
+        <span>Построить маршрут <svg aria-hidden="true"><use href="#out"/></svg></span>
+      </a>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="details">
+        <a class="logo" href="#game" aria-label="Вернуться к игре"><img src="assets/logo.svg" alt="Ледин Клиника" loading="lazy" width="450" height="155"></a>
+        <div><a href="#clinic">О клинике</a><a href="#doctors">Врачи</a><a href="#guide">Памятка</a></div>
+        <div><a href="tel:+74951208444">+7 495 120-84-44</a><a href="mailto:info@ledin-clinic.ru">info@ledin-clinic.ru</a><a href="https://t.me/ledin_clinic" target="_blank" rel="noopener">Telegram <svg aria-hidden="true"><use href="#out"/></svg></a></div>
+        <a class="up" href="#game" aria-label="В начало"><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="legal">
+        <div>ООО «Ледин Клиник» &nbsp; ИНН 9704242490 &nbsp; ОГРН 1247700370323<br><a href="https://ledin-clinic.ru/license.pdf" target="_blank" rel="noopener">Лицензия № Л041-01137-77/02429570 от 09.06.2025</a></div>
+        <div><a href="https://ledin-clinic.ru/politika_pers_dannyh.pdf" target="_blank" rel="noopener">Политика обработки персональных данных</a><br><a href="https://ledin-clinic.ru/soglasie/" target="_blank" rel="noopener">Согласие на обработку персональных данных</a></div>
+      </div>
+      <p class="notice">Имеются противопоказания. Необходима консультация специалиста</p>
+    </div>
+  </footer>
+  <dialog id="gallery-view" aria-labelledby="room-name">
+    <button class="close" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <div class="gallery-stage"><div class="gallery-strip"></div></div>
+    <div class="gallery-foot">
+      <span id="room-name" aria-live="polite"></span>
+      <div class="slide-controls">
+        <button aria-label="Предыдущее фото"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <span aria-live="polite"></span>
+        <button aria-label="Следующее фото"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="doctor-info" aria-labelledby="doctor-name">
+    <button class="close" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <div class="profile-stage"><div class="profile-strip"></div></div>
+    <template id="profile-template">
+    <article class="profile">
+      <div class="profile-image">
+        <span class="portrait-box"><img alt="" class="portrait" draggable="false"></span>
+        <button class="previous" aria-label="Предыдущий врач"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button class="next" aria-label="Следующий врач"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <div>
+        <h2 aria-live="polite"></h2>
+        <p class="specialty"></p>
+        <p class="bio"></p>
+        <a class="link" target="_blank" rel="noopener">Профиль на сайте клиники <svg aria-hidden="true"><use href="#out"/></svg></a>
+        <video controls playsinline hidden preload="none"></video>
+        <button class="pill primary">Спросить врача <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </article>
+    </template>
+  </dialog>
+  <dialog id="guide-info" aria-labelledby="guide-title">
+    <button class="close" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <div class="eyebrow">Ледин Клиника</div>
+    <h2 id="guide-title">Памятка по&nbsp;онкоскринингу</h2>
+    <p id="guide-text">Подпишитесь на канал клиники, затем вернитесь сюда, чтобы запросить памятку по электронной почте.</p>
+    <a class="pill primary" href="https://t.me/ledin_clinic" target="_blank" rel="noopener">Открыть канал <svg aria-hidden="true"><use href="#tg"/></svg></a>
+    <a class="pill outline" id="get-guide">Получить памятку <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    <button class="link" id="alternative">У меня нет Telegram</button>
+  </dialog>
+  <dialog id="mail" aria-labelledby="mail-title">
+    <button class="close" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <div class="eyebrow">Ледин Клиника</div>
+    <h2 id="mail-title">Письмо в клинику</h2>
+    <p>Отправьте письмо на <a href="mailto:info@ledin-clinic.ru">info@ledin-clinic.ru</a> из своей почты. Пока оно не отправлено.</p>
+    <div id="letter"></div>
+    <a class="pill primary" id="open-mail">Открыть почту <svg aria-hidden="true"><use href="#out"/></svg></a>
+    <button class="link" id="copy" aria-live="polite">Скопировать текст</button>
+  </dialog>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const fir = document.querySelector('.guide-fir');
+      fir.append(makeBranch(fir, 1, matchMedia('(prefers-reduced-motion: reduce)')).element);
+    }, {once:true});
+  </script>
+</body>
+</html>
