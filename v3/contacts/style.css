@@ -76,41 +76,54 @@
 .modes button[aria-pressed="true"] { background: var(--rust); color: white; }
 .modes button:hover:not([aria-pressed="true"]) { background: var(--cream); }
 .guide-tools { justify-content: space-between; margin: 28px 0 34px; }
-.guide-tools p { flex: 1 1 410px; max-width: 720px; }
+.guide-tools p { max-width: 720px; }
 .visit main .film {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 10px 24px 10px 16px;
-  border-radius: 32px;
-  background: var(--rust);
-  color: white;
-  font-weight: 600;
-  transition: background-color .2s, color .2s;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--rust);
+}
+.film::before, .film::after {
+  content: '';
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
 }
 .film::before {
-  content: '';
   flex: none;
-  width: 30px;
-  height: 30px;
   background: currentColor;
-  -webkit-mask: url(play.svg) center / contain no-repeat;
-  mask: url(play.svg) center / contain no-repeat;
+  clip-path: polygon(34% 21%, 81% 50%, 34% 79%);
 }
-.visit main .film:hover { background: var(--rust-hover); }
-.visit main .film[data-segment] {
-  min-height: 44px;
-  padding: 8px 16px 8px 10px;
-  gap: 8px;
-  background: white;
-  color: var(--rust);
-  border: 1px solid var(--camel);
+.film::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  margin-block: auto;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: .55;
 }
-.film[data-segment]::before { width: 24px; height: 24px; }
-.visit main .film[data-segment]:hover { background: var(--coffee); }
+@media (prefers-reduced-motion: no-preference) {
+  .film::before { animation: play-pulse 2.8s ease-in-out infinite; }
+  .film::after { animation: play-ring 2.8s ease-out infinite; }
+}
+@keyframes play-pulse {
+  0%, 38%, 100% { transform: scale(1); }
+  16% { transform: scale(1.22); }
+}
+@keyframes play-ring {
+  0%, 100% { transform: scale(1); opacity: .55; }
+  12% { opacity: .85; }
+  46% { transform: scale(1.55); opacity: 0; }
+  47% { transform: scale(1); opacity: 0; }
+  68% { opacity: .55; }
+}
+.film:hover { text-decoration: underline; text-underline-offset: 4px; }
 .film:focus-visible { outline: 3px solid var(--umber); outline-offset: 3px; }
+.film:is(:hover, :focus-visible)::before,
+.film:is(:hover, :focus-visible)::after { animation: none; opacity: 1; }
 .photo-steps, .practical, .previews { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 2.5vw, 48px); list-style: none; }
 .photo-steps { counter-reset: landmark; }
 .photo-steps li { counter-increment: landmark; }
@@ -148,7 +161,7 @@
 .step-reader .landmark img { aspect-ratio: 1.9; border-radius: 14px; }
 .step-info h3, .step-info p, .step-info .film { margin-inline: 10px; }
 .step-info p { font-size: 15px !important; }
-.step-info .film { margin-block: 18px; justify-self: start; }
+.step-info .film { margin-block: 6px 10px; }
 .step-nav { padding-top: 14px; margin-top: auto; border-top: var(--line); font-size: 14px; }
 .step-nav button { border-radius: 32px; padding: 11px 20px; background: var(--rust) !important; color: white !important; }
 .step-nav button:disabled { opacity: .45; cursor: default; }
@@ -179,10 +192,6 @@ html:has(dialog[open]) { overflow: hidden; }
   .visit .nav__logo img { height: 38px; }
   .visit .nav .btn { padding-inline: 14px; }
 }
-@media (min-width: 901px) and (max-width: 1040px), (max-width: 360px) {
-  .visit main .film[data-film] { font-size: 13px; gap: 8px; padding-inline: 12px; }
-  .map-actions .btn { font-size: 11px; padding-inline: 12px; }
-}
 @media (max-width: 900px) {
   .visit main { padding-top: 93px; }
   .address-view, .contact-more, .planner, .previews, .practical { grid-template-columns: minmax(0, 1fr); gap: 32px; }
@@ -198,7 +207,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .planner { gap: 18px; padding-top: 20px; }
   .planner-head { padding-top: 28px; }
   .planner .map-group { display: contents; }
-  .planner .map-actions { grid-row: 3; }
+  .planner .map-actions { grid-row: 4; }
   .step-reader { padding: 14px; }
   .step-info { display: grid; grid-template-columns: 32% 1fr; gap: 8px 14px; }
   .step-info .landmark { grid-row: span 3; }
@@ -225,7 +234,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .data dd { font-size: 21px; }
   .photo-steps li { display: block; }
   .photo-steps h3 { margin: 16px 0 8px; }
-  .guide-tools { gap: 18px; margin: 18px 0 24px; }
+  .guide-tools { gap: 6px; margin: 18px 0; }
   .modes { width: 100%; }
   .modes button { flex: 1; padding: 11px 6px; }
   .legend { gap: 10px 16px; font-size: 12px; }
@@ -240,17 +249,9 @@ html:has(dialog[open]) { overflow: hidden; }
   .planner .street-map { min-height: 258px; }
 
   .step-info p { font-size: 14px !important; }
-  .visit main .film[data-segment] {
-    padding: 8px;
-    font-size: 12px;
-    line-height: 1.35;
-    gap: 6px;
-    border-radius: 16px;
-  }
-  .film[data-segment]::before { width: 20px; height: 20px; }
+  .visit main .film[data-segment] { font-size: 12px; gap: 8px; }
   .step-nav button { padding-inline: 15px; }
-  .map-actions { gap: 12px; }
-  .map-actions .btn, .visit main .film[data-film] { width: 100%; }
+  .map-actions { gap: 6px; }
   .channels { gap: 12px; }
   .step-info .landmark span { right: 6px; bottom: 6px; }
   .visit main .map-pin { width: 34px; height: 34px; }
