@@ -85,6 +85,8 @@ player.ontimeupdate = () => {
   }
 };
 dialog.onclose = () => {
+  // Событие закрытия предыдущего ролика может прийти после запуска следующего.
+  if (dialog.open) return;
   player.pause();
   player.removeAttribute('src');
   player.load();
