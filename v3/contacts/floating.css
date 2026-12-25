@@ -27,7 +27,7 @@
 .visit main .restore {
   padding: 13px 18px 13px 44px;
   border-radius: 30px;
-  background: var(--rust) url(play.svg) 18px center / 16px no-repeat;
+  background: #000 url(play.svg) 18px center / 16px no-repeat;
   color: white;
 }
 .clip {
@@ -61,8 +61,9 @@
   z-index: 1;
 }
 .playback { left: 2px; }
+.floating:not(.playing) .playback svg { background: #000; border-radius: 50%; width: 32px; height: 32px; padding: 7px; }
 .expand { right: 2px; }
-.floating:not(.playing) .pause, .floating.playing .play { display: none; }
+.floating:not(.playing) .pause, .floating.playing .clip-play { display: none; }
 .clip input {
   position: absolute;
   bottom: 0;
