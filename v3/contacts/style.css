@@ -1,0 +1,205 @@
+.visit {
+  --space: clamp(48px, 5.5vw, 94px);
+  --line: 1px solid var(--linen);
+  --walk: #397460;
+  --drive: #ad583a;
+  background: #fff;
+}
+.visit main { padding-top: 137px; }
+.visit main > section, .quick, .planner-head { padding-inline: var(--gutter); }
+.visit main a:not(.btn), .all-views { color: inherit; text-decoration: none; }
+.visit main a:not(.btn):hover { text-decoration: underline; text-underline-offset: 4px; }
+.visit main button, .route-movie button, .photo-dialog button {
+  border: 0; font: 500 14px/1.45 var(--sans); cursor: pointer; color: inherit; background: none;
+}
+.visit main h1 { font-size: clamp(48px, 4.7vw, 88px); letter-spacing: -.035em; margin: 0; }
+.visit main h2 { font: 400 clamp(33px, 3.2vw, 52px)/1.12 var(--serif); letter-spacing: -.02em; }
+.visit main h3 { font: 400 clamp(22px, 2vw, 32px)/1.16 var(--serif); }
+.visit main p, .photo-dialog p { font: 400 16px/1.6 var(--sans); color: var(--secondary); }
+.visit main .kicker { font: 500 12px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .14em; }
+.visit .btn { justify-content: center; line-height: 1.3; }
+.under, .channels a { display: inline-block; font: 500 14px/1.5 var(--sans); padding-bottom: 3px; border-bottom: 1px solid var(--camel); }
+.visit main .under:hover, .visit main .channels a:hover { text-decoration: none; border-color: currentColor; }
+.address-view, .contact-more, .planner {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5vw, 88px); padding-block: var(--space);
+}
+.address-view { align-items: center; background: var(--cream); }
+.address-view h2 { font-size: clamp(27px, 2.4vw, 42px) !important; margin: 32px 0 14px; }
+.data { margin-block: 28px; }
+.data div { display: grid; grid-template-columns: 33% 1fr; align-items: baseline; border-top: var(--line); padding: 14px 0; }
+.data dt { font-size: 13px; color: var(--secondary); }
+.data dd { font: 400 clamp(17px, 1.5vw, 26px)/1.3 var(--serif); }
+.map-group { display: flex; flex-direction: column; align-self: stretch; gap: 18px; }
+.street-map { flex: 1; position: relative; min-height: 430px; overflow: hidden; border-radius: 22px; background: #ece9df; }
+.street-map canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.street-map .expand-map, .credit { position: absolute; padding: 12px 16px; border-radius: 32px; bottom: 15px; left: 15px; background: #fff; font: 500 13px/1.3 var(--sans); }
+.street-map .credit { font-size: 10px; left: auto; right: 0; bottom: 0; border-radius: 0; padding: 3px 6px; }
+.street-map.unavailable { background: center / cover url(../../images/in/facade-2.jpg); }
+.legend, .map-actions, .guide-end, .guide-tools, .channels, .route-links, .quick { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 30px; }
+.legend { font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 10px; }
+.legend span::before { content: ''; width: 28px; height: 4px; background: var(--walk); border-radius: 2px; }
+.legend span + span::before { background: var(--drive); }
+.visit .door-view {
+  color: white; margin-top: -137px; min-height: clamp(615px, 84svh, 940px);
+  display: flex; align-items: flex-end; padding-block: 204px var(--space);
+  background: linear-gradient(90deg, rgb(21 24 20 / 79%), rgb(25 29 24 / 55%) 36%, transparent 73%),
+              url(../../images/in/facade-2.jpg) center 55% / cover;
+}
+.visit .door-view p { color: var(--cream); }
+.visit .door-view h1 { margin: 18px 0 24px; font-size: clamp(50px, 5.6vw, 94px); }
+.visit .door-view h2 { font-size: clamp(27px, 2.4vw, 40px); margin-bottom: 14px; }
+.route-links { margin-top: 36px; gap: 16px; }
+.route-links .btn { color: var(--umber); background: var(--cream); min-width: 160px; }
+.route-links .btn:hover { background: var(--linen); }
+.door-view :focus-visible { outline-color: white; }
+.quick { background: var(--coffee); padding-block: 24px; font: 400 clamp(20px, 2vw, 32px)/1.2 var(--serif); justify-content: space-between; }
+.quick span { font: 400 16px/1.5 var(--sans); }
+.guide, .practical { padding-block: var(--space); }
+.guide-head, .planner-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.modes { display: inline-flex; padding: 5px; background: var(--coffee); border-radius: 36px; flex-shrink: 0; }
+.modes button { border-radius: 32px; padding: 12px 24px; }
+.modes button[aria-pressed="true"] { background: var(--rust); color: white; }
+.modes button:hover:not([aria-pressed="true"]) { background: var(--cream); }
+.guide-tools { justify-content: space-between; margin: 28px 0 34px; }
+.guide-tools p { max-width: 720px; }
+.visit main .film { display: inline-flex; align-items: center; gap: 10px; padding: 8px 0; color: var(--rust); }
+.film::before { content: ''; border-left: 11px solid currentColor; border-block: 7px solid transparent; }
+.film:hover { text-decoration: underline; text-underline-offset: 4px; }
+.photo-steps, .practical, .previews { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 2.5vw, 48px); list-style: none; }
+.photo-steps { counter-reset: landmark; }
+.photo-steps li { counter-increment: landmark; }
+.photo-steps h3::before { content: counter(landmark) '. '; color: var(--bronze); }
+.landmark { display: block; width: 100%; position: relative; }
+.landmark img, .contact-more > img { width: 100%; aspect-ratio: 1.55; object-fit: cover; display: block; border-radius: 20px; }
+.landmark img[src$="metro.jpg"] { object-position: center 39%; }
+.landmark span {
+  position: absolute; right: 12px; bottom: 12px; width: 38px; height: 38px;
+  font: 24px/38px Arial, sans-serif; background: var(--cream); border-radius: 50%;
+}
+.landmark:hover span { background: #fff; }
+.photo-steps h3, .step-info h3 { margin: 22px 0 12px; }
+.guide-end { margin-top: 32px; }
+.practical { background: var(--coffee); }
+.practical p, .practical .under, .contact-more p, .channels { margin-top: 18px; }
+.visit .practical h2 { font-size: clamp(29px, 2.7vw, 46px); }
+.contact-more { align-items: center; }
+.contact-more .street-map { align-self: stretch; min-height: 390px; }
+.contact-more > img { max-height: 360px; }
+.planner-head { padding-top: 46px; }
+.planner-head p { margin-top: 12px; }
+.visit .planner-head h1 { font-size: clamp(40px, 4vw, 76px); }
+.planner { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); padding-top: 34px; gap: 28px 3vw; }
+.planner .street-map { min-height: 410px; }
+.map-actions, .step-nav { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.map-actions .btn { padding-inline: 19px; }
+.visit main .map-pin {
+  position: absolute; width: 39px; height: 39px; transform: translate(-50%, -50%); font-size: 16px;
+  background: #fff; border: 2px solid var(--rust); border-radius: 50%; box-shadow: 0 1px 6px #34353333;
+}
+.visit .map-pin[aria-pressed="true"] { background: var(--rust); color: white; box-shadow: 0 0 0 7px #665b5040; }
+.map-pin:hover { outline: 2px solid var(--rust); outline-offset: 4px; }
+.step-reader { display: flex; flex-direction: column; background: var(--cream); padding: 18px; border-radius: 24px; }
+.step-reader .landmark img { aspect-ratio: 1.9; border-radius: 14px; }
+.step-info h3, .step-info p, .step-info .film { margin-inline: 10px; }
+.step-info p { font-size: 15px !important; }
+.step-info .film { margin-block: 6px 10px; }
+.step-nav { padding-top: 14px; margin-top: auto; border-top: var(--line); font-size: 14px; }
+.step-nav button { border-radius: 32px; padding: 11px 20px; background: var(--rust) !important; color: white !important; }
+.step-nav button:disabled { opacity: .45; cursor: default; }
+.visit .summary { grid-column: 1/-1; font-size: 15px; }
+.route-movie, .photo-dialog { width: fit-content; max-width: 94vw; margin: auto; border: 0; background: var(--cream); padding: 16px; border-radius: 18px; }
+.route-movie::backdrop, .photo-dialog::backdrop { background: #20211fbd; }
+.route-movie video, .photo-dialog img { display: block; max-width: 85vw; max-height: 70svh; margin: 10px auto 16px; }
+.route-movie video { width: min(900px, 85vw); background: #111; }
+.route-movie form, .photo-dialog form { text-align: right; }
+.route-movie a, .photo-dialog p { max-width: 640px; color: var(--umber); font-size: 14px; }
+html:has(dialog[open]) { overflow: hidden; }
+.all-views { display: block; padding: 20px; text-align: center; font-size: 14px; background: var(--cream); }
+.visit main.overview { padding: 4vw var(--gutter); background: var(--cream); min-height: 100svh; }
+.wordmark { width: 156px; filter: grayscale(1) brightness(.55); }
+.overview h1 { margin-block: 5vh !important; }
+.previews { margin-bottom: 6vh; }
+.previews img { display: block; width: 100%; border-radius: 14px; border: var(--line); margin-bottom: 24px; transition: transform .3s; }
+.previews a:hover img { transform: translateY(-4px); }
+.visit .previews a:hover { text-decoration: none !important; }
+.visit .previews h2 { font-size: clamp(24px, 2.1vw, 38px); margin: 10px 0 12px; }
+@media (min-width: 901px) and (max-width: 1140px) {
+  .visit .nav { gap: 18px; }
+  .visit .nav__menu { gap: 14px; font-size: 11px; }
+  .visit .nav__logo img { height: 38px; }
+  .visit .nav .btn { padding-inline: 14px; }
+}
+@media (max-width: 900px) {
+  .visit main { padding-top: 93px; }
+  .address-view, .contact-more, .planner, .previews, .practical { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .guide-head, .planner-head { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .visit .door-view { margin-top: -93px; padding-top: 320px; background-position: 72% center; }
+  .visit .door-view { background-image: linear-gradient(0deg, #151713ed, #15171399 44%, transparent 78%), url(../../images/in/facade-2.jpg); }
+  .visit main h1, .visit .door-view h1 { font-size: clamp(38px, 8vw, 56px); }
+  .photo-steps { grid-template-columns: 1fr; gap: 32px; }
+  .photo-steps li { display: grid; grid-template-columns: 38% 1fr; column-gap: 24px; align-content: start; }
+  .photo-steps .landmark { grid-row: span 2; }
+  .photo-steps h3 { margin: 0 0 8px; }
+  .street-map, .planner .street-map, .contact-more .street-map { min-height: clamp(300px, 73vw, 410px); }
+  .planner { gap: 18px; padding-top: 20px; }
+  .planner-head { padding-top: 28px; }
+  .planner .map-group { display: contents; }
+  .planner .map-actions { grid-row: 4; }
+  .step-reader { padding: 14px; }
+  .step-info { display: grid; grid-template-columns: 32% 1fr; gap: 8px 14px; }
+  .step-info .landmark { grid-row: span 3; }
+  .step-info .landmark img { height: 100%; position: absolute; inset: 0; }
+  .step-info h3, .step-info p, .step-info .film { margin: 0; }
+  .step-nav { margin-top: 14px; }
+  .previews { max-width: 580px; margin: 0 auto 32px; }
+  .previews img { margin-bottom: 16px; }
+  .visit main.overview { padding-block: 34px; }
+}
+@media (max-width: 600px) {
+  .visit main p { font-size: 15px; }
+  .visit main .kicker { font-size: 11px; }
+  .visit .door-view { padding-block: 320px 36px; background-position: 73% center; }
+  .wide { display: none; }
+  .route-links { gap: 10px; margin-top: 24px; }
+  .route-links .btn { min-width: 0; padding-inline: 16px; font-size: 11px; }
+  .quick { gap: 14px; flex-direction: column; align-items: flex-start; }
+  .quick .btn { margin-top: 4px; }
+  .address-view { padding-top: 32px; gap: 24px; }
+  .address-view h2 { margin-top: 22px; }
+  .data { margin: 20px 0; }
+  .data div { grid-template-columns: 1fr; gap: 4px; padding-block: 9px; }
+  .data dd { font-size: 21px; }
+  .photo-steps li { display: block; }
+  .photo-steps h3 { margin: 16px 0 8px; }
+  .guide-tools { gap: 6px; margin: 18px 0; }
+  .modes { width: 100%; }
+  .modes button { flex: 1; padding: 11px 6px; }
+  .legend { gap: 10px 16px; font-size: 12px; }
+  .legend span::before { width: 14px; }
+  .legend span { gap: 6px; }
+  .visit .planner-head h1 { font-size: clamp(27px, 7.5vw, 40px); }
+  .planner-head p { font-size: 14px !important; }
+  .planner .street-map { min-height: 258px; }
+
+  .step-info p { font-size: 14px !important; }
+  .step-info .film { font-size: 12px; }
+  .step-nav button { padding-inline: 15px; }
+  .map-actions { gap: 6px; }
+  .channels { gap: 12px; }
+  .step-info .landmark span { right: 6px; bottom: 6px; }
+  .visit main .map-pin { width: 34px; height: 34px; }
+  .street-map .expand-map { top: 8px; left: 8px; bottom: auto; font-size: 11px; padding: 8px 10px; }
+  .step-info { grid-template-columns: 43% minmax(0, 1fr); align-items: center; }
+  .step-info .landmark { grid-row: 1 / 3; min-height: 112px; align-self: stretch; }
+  .step-info .landmark img { object-position: 53% center; }
+  .step-info .landmark img[src$="facade-2.jpg"] { object-position: 76% center; }
+  .step-info .film { grid-row: 2; grid-column: 2; text-align: left; }
+  .step-info p { grid-column: 1 / -1; }
+  .step-info h3 { font-size: 19px; }
+  .planner-head { padding-top: 20px; gap: 12px; }
+  .planner-head p { margin-top: 6px; }
+  .step-nav { gap: 5px; font-size: 13px; }
+  .step-nav button { padding-inline: 12px; }
+}
