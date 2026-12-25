@@ -39,8 +39,8 @@
 .legend, .map-actions, .guide-end, .guide-tools, .channels, .route-links, .quick { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 30px; }
 .legend { font-size: 14px; }
 .legend span { display: inline-flex; align-items: center; gap: 10px; }
-.legend span::before { content: ''; width: 28px; height: 4px; background: var(--walk); border-radius: 2px; }
-.legend span + span::before { background: var(--drive); }
+.legend span::before { color: var(--walk); }
+.legend span + span::before { color: var(--drive); }
 .visit .door-view {
   color: white; margin-top: -137px; min-height: clamp(615px, 84svh, 940px);
   display: flex; align-items: flex-end; padding-block: 204px var(--space);
@@ -59,7 +59,20 @@
 .guide, .practical { padding-block: var(--space); }
 .guide-head, .planner-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .modes { display: inline-flex; padding: 5px; background: var(--coffee); border-radius: 36px; flex-shrink: 0; }
-.modes button { border-radius: 32px; padding: 12px 24px; }
+.modes button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border-radius: 32px; padding: 12px 24px; }
+[data-mode="walk"], .legend span:first-child { --transport-icon: url(walk.svg); }
+[data-mode="drive"], .legend span:last-child { --transport-icon: url(car.svg); }
+[data-mode]::before, .legend span::before {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: var(--transport-icon) center / contain no-repeat;
+  mask: var(--transport-icon) center / contain no-repeat;
+}
+.visit .option-4 .door-view { min-height: clamp(550px, 71svh, 830px); padding-bottom: clamp(44px, 5vw, 80px); }
+.option-4 .quick a:last-child { font: 500 16px/1.5 var(--sans); }
 .modes button[aria-pressed="true"] { background: var(--rust); color: white; }
 .modes button:hover:not([aria-pressed="true"]) { background: var(--cream); }
 .guide-tools { justify-content: space-between; margin: 28px 0 34px; }
@@ -120,12 +133,16 @@ html:has(dialog[open]) { overflow: hidden; }
 .visit main.overview { padding: 4vw var(--gutter); background: var(--cream); min-height: 100svh; }
 .wordmark { width: 156px; filter: grayscale(1) brightness(.55); }
 .overview h1 { margin-block: 5vh !important; }
-.previews { margin-bottom: 6vh; }
+.previews { margin-bottom: 6vh; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 901px) and (max-width: 1240px) {
+  .previews { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+}
 .previews img { display: block; width: 100%; border-radius: 14px; border: var(--line); margin-bottom: 24px; transition: transform .3s; }
 .previews a:hover img { transform: translateY(-4px); }
 .visit .previews a:hover { text-decoration: none !important; }
-.visit .previews h2 { font-size: clamp(24px, 2.1vw, 38px); margin: 10px 0 12px; }
+.visit .previews h2 { font-size: clamp(24px, 1.65vw, 36px); margin: 10px 0 12px; }
 @media (min-width: 901px) and (max-width: 1140px) {
+  .visit .footer__cta-right { flex-direction: column; align-items: flex-start; gap: 18px; }
   .visit .nav { gap: 18px; }
   .visit .nav__menu { gap: 14px; font-size: 11px; }
   .visit .nav__logo img { height: 38px; }
@@ -163,7 +180,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .visit .door-view { padding-block: 320px 36px; background-position: 73% center; }
   .wide { display: none; }
   .route-links { gap: 10px; margin-top: 24px; }
-  .route-links .btn { min-width: 0; padding-inline: 16px; font-size: 11px; }
+  .route-links .btn { min-width: 0; font-size: 11px; }
   .quick { gap: 14px; flex-direction: column; align-items: flex-start; }
   .quick .btn { margin-top: 4px; }
   .address-view { padding-top: 32px; gap: 24px; }
@@ -177,7 +194,11 @@ html:has(dialog[open]) { overflow: hidden; }
   .modes { width: 100%; }
   .modes button { flex: 1; padding: 11px 6px; }
   .legend { gap: 10px 16px; font-size: 12px; }
-  .legend span::before { width: 14px; }
+  [data-mode]::before, .legend span::before { width: 19px; height: 19px; }
+  .route-links .btn { letter-spacing: .04em; gap: 6px; padding-inline: 12px; }
+  .option-4 .quick { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .option-4 .quick a:last-child { font-size: 14px; }
+  .option-4 .planner-head h2 { font-size: 28px; }
   .legend span { gap: 6px; }
   .visit .planner-head h1 { font-size: clamp(27px, 7.5vw, 40px); }
   .planner-head p { font-size: 14px !important; }
