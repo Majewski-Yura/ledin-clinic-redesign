@@ -184,9 +184,9 @@ html:has(dialog[open]) { overflow: hidden; }
 .visit main.overview { padding: 4vw var(--gutter); background: var(--cream); min-height: 100svh; }
 .wordmark { width: 156px; filter: grayscale(1) brightness(.55); }
 .overview h1 { margin-block: 5vh !important; }
-.previews { margin-bottom: 6vh; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (min-width: 901px) and (max-width: 1240px) {
-  .previews { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+.previews { margin-bottom: 6vh; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 901px) and (max-width: 1399px) {
+  .previews { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; }
 }
 .previews img { display: block; width: 100%; border-radius: 14px; border: var(--line); margin-bottom: 24px; transition: transform .3s; }
 .previews a:hover img { transform: translateY(-4px); }

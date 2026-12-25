@@ -1,0 +1,152 @@
+.visit .option-5 .door-view {
+  min-height: max(650px, 92svh);
+  padding-bottom: 12svh;
+}
+.hero-actions { display: flex; gap: 26px; flex-wrap: wrap; align-items: center; margin-top: 32px; }
+.hero-actions .btn { background: var(--cream); color: var(--umber); }
+.hero-actions .btn:hover { background: var(--coffee); }
+.hero-actions div a { font: 500 22px/1.4 var(--sans); text-decoration: none; }
+.visit .hero-actions p { font-size: 13px; }
+
+.floating, .visit main .restore {
+  position: fixed;
+  z-index: 35;
+  right: max(2vw, 14px, env(safe-area-inset-right));
+  bottom: max(2vw, 14px, env(safe-area-inset-bottom));
+  background: var(--cream);
+  border-radius: 22px;
+  box-shadow: 0 6px 32px #19140f30, 0 0 0 1px #453d301a;
+}
+.floating {
+  display: flex;
+  padding: 6px;
+  width: min(364px, 100vw - 28px);
+  --clip-width: 38%;
+}
+.floating[hidden] { display: none; }
+.visit main .restore {
+  padding: 13px 18px 13px 44px;
+  border-radius: 30px;
+  background: var(--rust) url(play.svg) 18px center / 16px no-repeat;
+  color: white;
+}
+.clip {
+  position: relative;
+  width: var(--clip-width);
+  flex: none;
+  aspect-ratio: 9 / 16;
+  border-radius: 17px;
+  overflow: hidden;
+  background: #282723;
+}
+.clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.clip::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 78px;
+  background: linear-gradient(transparent, #000b);
+  pointer-events: none;
+}
+.floating svg { width: 20px; height: 20px; fill: currentColor; }
+.visit .floating .clip button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  bottom: 14px;
+  width: 44px;
+  height: 44px;
+  color: white;
+  border-radius: 50%;
+  z-index: 1;
+}
+.playback { left: 2px; }
+.expand { right: 2px; }
+.floating:not(.playing) .pause, .floating.playing .play { display: none; }
+.clip input {
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  width: 80%;
+  height: 22px;
+  z-index: 1;
+  cursor: pointer;
+  accent-color: white;
+}
+.clip :focus-visible { outline-color: white; outline-offset: -3px; }
+.clip-panel { flex: 1; display: flex; flex-direction: column; padding: 0 8px 6px 14px; }
+.clip-title { display: flex; justify-content: space-between; align-items: center; font: 400 18px/1.2 var(--serif); }
+.floating .fold { width: 42px; height: 42px; margin-right: -6px; display: grid; place-items: center; border-radius: 50%; }
+.floating .fold:hover { background: var(--coffee); }
+.clip-modes { display: flex; flex-direction: column; justify-content: center; flex: 1; gap: 7px; }
+.visit main .clip-modes > * {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  max-height: 52px;
+  flex: 1;
+  padding: 0 14px;
+  gap: 9px;
+  border-radius: 30px;
+  background: var(--coffee);
+  font: 500 14px/1.25 var(--sans);
+  text-decoration: none;
+}
+.visit .clip-modes > :is(:hover, :focus-visible) { background: var(--linen); }
+.visit .clip-modes button[aria-pressed="true"] { background: var(--rust); color: white; }
+
+.floating.drive { flex-direction: column; }
+.drive .clip { width: 100%; aspect-ratio: 16 / 9; }
+.drive .clip-panel { padding: 6px 0 0; }
+.drive .clip-title { position: absolute; top: 10px; right: 10px; font-size: 0; }
+.visit .drive .fold { color: white; background: #211c17a8; margin: 0; }
+.drive .clip-modes { flex-direction: row; gap: 4px; }
+.visit .drive .clip-modes > * {
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 5px 3px;
+  border-radius: 16px;
+  font-size: clamp(12px, 3.3vw, 13px);
+}
+body:has(.floating:not([hidden])) .all-views { margin-bottom: 320px; }
+html:has(.floating:not([hidden])) { scroll-padding-bottom: 310px; }
+@media (max-width: 1050px) {
+  .hero-actions { flex-direction: column; align-items: flex-start; gap: 18px; }
+}
+@media (max-width: 760px) {
+  .visit .option-5 .door-view {
+    min-height: 100svh;
+    padding-block: 120px max(292px, 28svh);
+    background-image: linear-gradient(0deg, #151713db, #151713a6 65%, transparent 95%), url(../../images/in/facade-2.jpg);
+    background-position: 73% 38%;
+  }
+  .option-5 .door-view h1 { margin-block: 10px 15px; }
+  .hero-actions { margin-top: 20px; gap: 14px; }
+  .hero-actions .btn { padding: 15px 18px; }
+}
+@media (max-width: 480px), (max-height: 600px) {
+  .floating { width: min(334px, 100vw - 24px); --clip-width: 36%; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+  .clip-panel { padding: 0 4px 4px 8px; }
+  .clip-title { padding-left: 4px; font-size: 16px; }
+  .floating .fold { height: 39px; width: 39px; }
+  .clip-modes { gap: 5px; }
+  .visit main .clip-modes > * { padding-inline: 10px; gap: 6px; font-size: 13px; }
+  .visit .drive .clip-modes > * { font-size: clamp(11.5px, 3.2vw, 12px); padding-inline: 2px; gap: 3px; }
+}
+@media (max-width: 360px) {
+  .clip-title { font-size: 15px; }
+  .visit main .clip-modes > * { padding-inline: 5px; }
+}
+
+@media (max-width: 760px) and (max-height: 740px) {
+  .visit .option-5 .door-view { padding-block: 108px 280px; }
+  .option-5 .door-view .kicker { display: none; }
+  .visit .option-5 .door-view h1 { font-size: 34px; margin-block: 0 10px; }
+  .option-5 .door-view h2 { font-size: clamp(21px, 6.4vw, 26px); margin-bottom: 8px; }
+  .option-5 .door-view > div > p { font-size: 14px; line-height: 1.45; }
+  .hero-actions { margin-top: 14px; gap: 10px; }
+  .hero-actions div a { font-size: 19px; }
+}
